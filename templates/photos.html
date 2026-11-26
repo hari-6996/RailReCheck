@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "shared.html" import pager %}
+{% block title %}Photo archive{% endblock %}
+{% block content %}
+  <a class="back" href="{{ url_for('inspect') }}">← Inspection desk</a>
+  <div class="pagehead short">
+    <div>
+      <div class="kicker">
+        <i>
+        </i>Photo collection
+      </div>
+      <h1>Photo archive</h1>
+      <p>Select a photograph to open it at the inspection desk.</p>
+    </div>
+  </div>
+  <form class="filters">
+    <label>Photo number
+      <input type="search" name="q" inputmode="numeric" pattern="[0-9]*" placeholder="e.g. 204" value="{{q}}">
+    </label>
+    <label>Source markings
+      <select name="mark">
+        <option value="">All photos</option>
+        <option value="marked" {{'selected' if mark=='marked'}}>With marked areas</option>
+        <option value="empty" {{'selected' if mark=='empty'}}>Without marked areas</option>
+      </select>
+    </label>
+    <label>
+      Annotated group<select name="group">
+      <option value="">All groups</option>
+      {% for n in range(10) %}
+        <option value="{{ n }}" {{'selected' if group==n|string}}>Group {{ n }}</option>
+      {% endfor %}
+      </select>
+    </label>
+    <button class="primary">Apply filters</button>
+  </form>
+  <div class="sectiontitle">
+    <h2>{{ total|number }} photos</h2>
+  </div>
+  <div class="gallery">
+    {% for r in items %}
+      <a href="{{ url_for('inspect',sample=r.id) }}">
+        <img loading="lazy"
+             src="{{ url_for('photo_file',key=r.id,small=1) }}"
+             alt="Track photo {{ r.id }}">
+        <strong>Photo {{ r.id }}</strong>
+        <small>{{ r.box_count }} source annotation{{'' if r.box_count==1 else 's'}}</small>
+      </a>
+    {% endfor %}
+  </div>
+  {% if not items %}
+    <div class="emptyline">No photos match these filters.</div>
+  {% endif %}{{ pager('photos',page,pages,dict(split=split,group=group,mark=mark,q=q)) }}{% endblock %}

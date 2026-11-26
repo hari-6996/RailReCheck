@@ -1,0 +1,6 @@
+.venv/
+.training/
+__pycache__/
+*.pyc
+.env
+railrecheck-backup*.sqlite

@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="pagehead">
+    <div>
+      <div class="kicker">
+        <i>
+        </i>Inspection workspace
+      </div>
+      <h1>Inspection desk</h1>
+      <p>Review a track photo or check the priority of a measurement.</p>
+    </div>
+    <a class="outline" href="{{ url_for('records') }}">{{ icon("map") }} Plan a visit {{ icon('arrow', 16) }}</a>
+  </div>
+  <div class="switch" aria-label="Inspection method">
+    <a class="{{'on' if mode!='measurement'}}"
+       href="{{ url_for('inspect') }}">{{ icon("photo") }}Photo review</a>
+    <a class="{{'on' if mode=='measurement'}}"
+       href="{{ url_for('inspect',mode='measurement') }}">{{ icon("ruler") }}Track measurements</a>
+  </div>
+  {% if mode!="measurement" %}
+    <section class="desk">
+      <div class="viewer">
+        <div class="viewerhead">
+          <span>{{ icon('scan', 17) }} Photo preview</span>
+          <span class="viewerbadge">{{'Checked' if result else 'Ready to check'}}</span>
+        </div>
+        <div class="stage">
+          <div class="frame">
+            <img id="preview"
+                 src="{{ url_for('photo_file',key=sample) if sample else url_for('check_image',key=check.id) }}"
+                 alt="Track inspection photo">
+            {% if result %}
+              <div class="boxes" id="boxes">
+                {% for b in result.boxes %}
+                  <div class="box"
+                       style="left:{{ 100*b.x }}%;
+                              top:{{ 100*b.y }}%;
+                              width:{{ 100*b.w }}%;
+                              height:{{ 100*b.h }}%">
+                    <b>{{ loop.index }}</b>
+                  </div>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        </div>
+        <div class="viewercap">
+          <span>{{ icon('photo', 15) }}<span id="preview-name">{{ result.title if result else 'Archive photo ' ~ sample }}</span>
+          </span>
+          {% if result and result.boxes %}
+            <label>
+              <input type="checkbox" id="show-boxes" checked>
+              Show boxes
+            </label>
+          {% else %}
+            <span id="preview-source">Track photograph</span>
+          {% endif %}
+        </div>
+      </div>
+      <div class="panel controls">
+        {% if result %}
+          <div class="overline">PHOTO RESULT · CHECK {{ check.id }}</div>
+          <h2>{{ result.boxes|length }} possible finding{{'' if result.boxes|length==1 else 's'}}</h2>
+          <p class="muted">Inspect the marked areas yourself. Group numbers are the labels supplied with these photos.</p>
+          {% if result.boxes %}
+            <div class="resultlist">
+              {% for b in result.boxes %}
+                <div>
+                  <span>
+                    <b class="counter">{{ loop.index }}</b> Group {{ b.group }}</span>
+                  <strong>{{(b.score*100)|round|int}}% match</strong>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="notice">
+              {{ icon("info") }}<span>No areas exceeded the display threshold. A photo can still contain a finding.</span>
+            </div>
+          {% endif %}
+          {% if sample %}
+            <a class="ref-link"
+               href="{{ url_for('markings',key=sample,check=check.id) }}">Compare with source markings {{ icon('arrow', 15) }}</a>
+          {% endif %}
+          {% if linked %}
+            <a class="ref-link"
+               href="{{ url_for('visit',key=linked.visit) }}">Return to visit {{ linked.visit }} · Record {{ linked.record }}</a>
+          {% endif %}
+          <a class="primary wide" href="{{ url_for('inspect') }}">Check another photo {{ icon("arrow") }}</a>
+        {% else %}
+          <div class="overline">Photo review</div>
+          <h2>Choose a track photo</h2>
+          <p class="muted">Use a photo from the archive or choose one from your device.</p>
+          <form method="post"
+                enctype="multipart/form-data"
+                action="{{ url_for('check_photo') }}"
+                data-busy="Checking photo…">
+            <input type="hidden" name="token" value="{{ token }}">
+            <input type="hidden" name="sample" value="{{ sample }}" id="sample-id">
+            <div class="fieldline">
+              <strong>Sample photos</strong>
+              <a href="{{ url_for('photos') }}">View archive {{ icon('chev', 13) }}</a>
+            </div>
+            <div class="samples">
+              {% for k in samples %}
+                <button class="sample {{'selected' if k==sample}}"
+                        type="button"
+                        aria-label="Choose archive photo {{ k }}"
+                        aria-pressed="{{'true' if k==sample else 'false'}}"
+                        data-key="{{ k }}"
+                        data-image="{{ url_for('photo_file',key=k) }}">
+                  <img src="{{ url_for('photo_file',key=k,small=1) }}"
+                       alt="Track sample {{ k }}">
+                  <span>#{{ k }}</span>
+                </button>
+              {% endfor %}
+            </div>
+            <div class="or">
+              <span>or use your own</span>
+            </div>
+            <label class="drop" id="drop">
+              <span class="dropicon">{{ icon('upload', 19) }}</span>
+              <span>
+                <strong>Choose a photo</strong>
+                <small>JPG, PNG or WebP · up to 9 MB</small>
+              </span>
+              <input type="file"
+                     name="image"
+                     id="image-input"
+                     accept="image/jpeg,image/png,image/webp">
+            </label>
+            <div class="inputerror" role="alert" id="file-error"></div>
+            <button class="primary wide" type="submit">{{ icon("scan") }} Check photo {{ icon("arrow") }}</button>
+          </form>
+        {% endif %}
+      </div>
+    </section>
+  {% else %}
+    <section class="measurement">
+      <div class="panel controls">
+        <div class="overline">Measurement check</div>
+        <h2>Enter track measurements</h2>
+        <p class="muted">Use the defect type, track class and readings from the inspection.</p>
+        <form method="post"
+              action="{{ url_for('check_measurement') }}"
+              data-busy="Checking measurements…">
+          <input type="hidden" name="token" value="{{ token }}">
+          <div class="fieldgrid">
+            <label>
+              Defect type<select name="kind">
+              {% for k,v in kinds.items() %}
+                <option value="{{ k }}" {{'selected' if result and result.kind==k}}>{{ v }} ({{ k }})</option>
+              {% endfor %}
+              </select>
+            </label>
+            <label>
+              Track class<select name="track_class">
+              {% for n in [5,4,3,2] %}
+                <option {{'selected' if result and result.track_class==n}}>{{ n }}</option>
+              {% endfor %}
+              </select>
+            </label>
+            <label>
+              Amplitude<input name="amplitude"
+                              required
+                              type="number"
+                              step="any"
+                              value="{{ result.amplitude if result else '' }}"
+                              placeholder="e.g. 0.90">
+            </label>
+            <label>
+              Defect length (ft)<input name="feet"
+                                       required
+                                       type="number"
+                                       step="any"
+                                       min="0.000001"
+                                       value="{{ result.feet if result else '' }}"
+                                       placeholder="e.g. 3">
+            </label>
+          </div>
+          <p class="hint">Keep the recorded sign and the inspection instrument’s units for amplitude.</p>
+          <div class="buttonrow">
+            <button class="primary" type="submit">Check priority {{ icon("arrow") }}</button>
+            <button class="quiet" id="example" type="button">Use example</button>
+          </div>
+        </form>
+      </div>
+      <div class="panel output">
+        <div class="overline">Priority estimate</div>
+        {% if result %}
+          <span class="prioritybig {{ result.priority|lower }}">
+            <i>
+            </i>{{ result.priority|display_priority }}</span>
+            <h3>{{ kinds[result.kind] }} · Class {{ result.track_class }}</h3>
+            <p>Amplitude {{ result.amplitude }} · Length {{ result.feet }} ft</p>
+            {% if result.outside %}
+              <p class="notice">A reading is outside the range observed for this defect type. Treat the estimate with extra caution.</p>
+            {% endif %}
+            <p class="hint">Saved as check {{ check.id }}. Confirm the priority during inspection.</p>
+        {% else %}
+          <div class="outputicon">{{ icon('ruler', 30) }}</div>
+          <h3>Your estimate appears here</h3>
+          <p class="muted">Enter the readings to see the estimated red or yellow priority.</p>
+        {% endif %}
+      </div>
+    </section>
+  {% endif %}
+  <div class="sectiontitle">
+    <h2>{{ icon('clock', 21) }} Recent checks</h2>
+    <span>Saved on this computer</span>
+  </div>
+  {% if recent %}
+    <div class="listcard">
+      {% for c in recent %}
+        <a class="listrow" href="{{ url_for('inspect',check=c.id) }}">
+          <span class="mini">{{ icon('photo' if c.kind=='photo' else 'ruler') }}</span>
+          <div>
+            <strong>{{ c.info.title if c.kind=='photo' else kinds[c.info.kind] ~ ' measurement' }}</strong>
+            <small>Check {{ c.id }} · {{ c.created }} UTC</small>
+          </div>
+          <span class="rowend">{{(c.info.boxes|length) ~ ' possible findings' if c.kind=='photo' else c.info.priority|display_priority}}{{ icon('chev', 15) }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="emptyline">{{ icon("clock") }} Your first completed check will appear here.</div>
+  {% endif %}
+{% endblock %}

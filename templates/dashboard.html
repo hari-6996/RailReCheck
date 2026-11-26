@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Inspection overview{% endblock %}
+{% block content %}
+  <div class="pagehead">
+    <div>
+      <div class="kicker">
+        <i>
+        </i>Rail inspection workspace
+      </div>
+      <h1>Inspection overview</h1>
+      <p>Find recurring track issues and bring nearby findings into one field visit.</p>
+    </div>
+    <a class="primary" href="{{ url_for('records') }}">{{ icon("map") }} Plan a visit {{ icon('arrow', 16) }}</a>
+  </div>
+  <div class="metrics">
+    <a class="metric"
+       href="{{ url_for('records',priority='RED',repeat=1) }}">
+      <div>
+        Red repeat findings <span class="metricicon coral">{{ icon('pin', 19) }}</span>
+      </div>
+      <strong>{{ repeats|number }}</strong>
+      <small>Unassigned records in the archive</small>
+    </a>
+    <a class="metric" href="{{ url_for('visits',status='open') }}">
+      <div>
+        Open visits <span class="metricicon green">{{ icon('case', 19) }}</span>
+      </div>
+      <strong>{{ open_visits|number }}</strong>
+      <small>Visits with unfinished records</small>
+    </a>
+    <a class="metric"
+       href="{{ url_for('visits',status='Follow-up needed') }}">
+      <div>
+        Follow-up needed <span class="metricicon amber">{{ icon('clock', 19) }}</span>
+      </div>
+      <strong>{{ followups|number }}</strong>
+      <small>Records flagged by an inspector</small>
+    </a>
+  </div>
+  <div class="overviewgrid">
+    <section class="panel repeatpanel">
+      <div class="overviewhead">
+        <div>
+          <div class="overline">2007–2013 inspection archive</div>
+          <h2>Repeat findings to review</h2>
+        </div>
+        <a href="{{ url_for('records',priority='RED',repeat=1) }}">View all {{ icon('chev', 13) }}</a>
+      </div>
+      <p class="muted">Red records with the same type of finding within 25 metres on an earlier date. Most recent inspections appear first.</p>
+      {% if queue %}
+        <div class="repeatlist">
+          {% for r in queue %}
+            <a href="{{ url_for('plan',key=r.id) }}">
+              <span class="locicon">{{ icon('pin', 18) }}</span>
+              <div>
+                <strong>{{ kinds[r.kind] }} <span>· #{{ r.id }}</span>
+                </strong>
+                <small>Line {{ r.line }} · Track {{ r.track }} · MP {{ '%.3f'|format(r.mile) }}</small>
+              </div>
+              <span class="matchtag">{{ r.matches }} earlier {{'match' if r.matches==1 else 'matches'}}</span>{{ icon('chev', 15) }}</a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="emptyline">Every red repeat finding has a visit.</p>
+      {% endif %}
+    </section>
+    <aside class="panel quickphoto">
+      <div class="photohero">
+        <img src="{{ url_for('photo_file',key=hero_photo) }}"
+             alt="Close view of a rail and its fasteners from the photo archive">
+        <span>{{ icon('photo', 15) }} Photo archive · #{{hero_photo}}</span>
+      </div>
+      <div class="qcontent">
+        <div class="overline">Inspection desk</div>
+        <h2>Check a track photo</h2>
+        <p>Open a sample or your own photo to mark possible findings for review.</p>
+        <a class="primary" href="{{ url_for('inspect') }}">Open photo review {{ icon('arrow', 16) }}</a>
+        <a class="measurelink"
+           href="{{ url_for('inspect',mode='measurement') }}">{{ icon('ruler', 16) }} Check a measurement {{ icon('chev', 13) }}</a>
+      </div>
+    </aside>
+  </div>
+  <div class="sectiontitle">
+    <h2>{{ icon('clock', 21) }} Latest field updates</h2>
+    <a href="{{ url_for('visits') }}">Saved visits {{ icon('chev', 13) }}</a>
+  </div>
+  {% if last %}
+    <div class="listcard">
+      {% for l in last %}
+        <a class="listrow" href="{{ url_for('visit',key=l.visit) }}">
+          <span class="mini">{{ icon("case") }}</span>
+          <div>
+            <strong>Record {{ l.record }} · {{ l.status }}</strong>
+            <small>Visit {{ l.visit }} · {{ l.created }} UTC</small>
+          </div>
+          <span class="rowend">{{ icon('chev', 15) }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="emptyline">{{ icon("case") }} Inspector notes and status updates will appear after a visit is reviewed.</div>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% from "shared.html" import badge %}
+{% block title %}Record {{ r.id }}{% endblock %}
+{% block content %}
+  <a class="back" href="{{ url_for('records') }}">← Find an inspection</a>
+  <div class="pagehead short">
+    <div>
+      <div class="kicker">
+        <i>
+        </i>Location review
+      </div>
+      <h1>Record {{ r.id }}</h1>
+      <p>{{ kinds[r.kind] }} · Line {{ r.line }}, track {{ r.track }} · Milepost {{ '%.5f'|format(r.mile) }}</p>
+    </div>
+    {{ badge(r.priority) }}
+  </div>
+  <div class="planning">
+    <div>
+      <section class="panel pad">
+        <div class="overline">Same inspection · {{ r.inspected }}</div>
+        <h2>Findings within 500 metres</h2>
+        <p class="muted">These {{ area|length }} findings share this line, track and inspection date.</p>
+        {% if area|length>1 %}
+          <div class="orderlinks" aria-label="Order nearby findings">
+            <a href="{{ url_for('plan',key=r.id) }}"
+               class="{{'current' if order!='milepost'}}">Nearest first</a>
+            <a href="{{ url_for('plan',key=r.id,order='milepost') }}"
+               class="{{'current' if order=='milepost'}}">Milepost order</a>
+          </div>
+        {% endif %}
+        <div class="tablewrap inner">
+          <table>
+            <thead>
+              <tr>
+                <th>Record</th>
+                <th>Defect type</th>
+                <th>Milepost</th>
+                <th>Distance</th>
+                <th>Priority</th>
+                <th>Visit</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for n in area %}
+                <tr>
+                  <td>{{ n.id }}{% if n.id==r.id %}
+                    <small>Selected</small>
+              {% endif %}
+            </td>
+            <td>{{ kinds[n.kind] }}</td>
+            <td>{{ '%.5f'|format(n.mile) }}</td>
+            <td>{{ '%.1f'|format(n.distance) }} m</td>
+            <td>{{ badge(n.priority) }}</td>
+            <td>
+              {% if n.visit %}
+                <a href="{{ url_for('visit',key=n.visit) }}">Visit {{ n.visit }}</a>
+{% else %}Available{% endif %}
+  </td>
+  </tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</section>
+<section class="panel pad">
+  <div class="overline">Location history</div>
+  <h2>Earlier matching findings</h2>
+  <p class="muted">Same defect type, line and track within 25 metres, on an earlier date.</p>
+  {% if earlier %}
+    <div class="tablewrap inner">
+      <table>
+        <thead>
+          <tr>
+            <th>Record</th>
+            <th>Inspection date</th>
+            <th>Distance</th>
+            <th>Amplitude</th>
+            <th>Priority</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for n in earlier %}
+            <tr>
+              <td>
+                <a href="{{ url_for('plan',key=n.id) }}">{{ n.id }}</a>
+              </td>
+              <td>{{ n.inspected }}</td>
+              <td>{{ '%.1f'|format(n.distance) }} m</td>
+              <td>{{ n.amplitude }}</td>
+              <td>{{ badge(n.priority) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="emptyline">No earlier matching findings in the archive.</p>
+  {% endif %}
+</section>
+</div>
+<aside class="panel pad assign">
+  <span class="featureicon">{{ icon('case', 24) }}</span>
+  <h2>Assign a visit</h2>
+  <p class="muted">{{ available }} available finding{{'' if available==1 else 's'}} in this group.</p>
+  {% if available %}
+    <form method="post" action="{{ url_for('assign',key=r.id) }}">
+      <input type="hidden" name="token" value="{{ token }}">
+      <label>
+        Inspector name<input type="text"
+                             name="inspector"
+                             required
+                             maxlength="80"
+                             placeholder="e.g. Arun">
+      </label>
+      <button class="primary wide">Assign {{ available }} finding{{'' if available==1 else 's'}} {{ icon("arrow") }}</button>
+    </form>
+  {% else %}
+    <a class="outline" href="{{ url_for('visits') }}">View saved visits</a>
+  {% endif %}
+</aside>
+</div>
+{% endblock %}

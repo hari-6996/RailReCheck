@@ -1,0 +1,11 @@
+{
+  "confidence_threshold": 0.15,
+  "iou_threshold": 0.5,
+  "images": 300,
+  "labeled_boxes": 1494,
+  "displayed_boxes": 1443,
+  "matched_boxes": 474,
+  "precision": 0.3284823284823285,
+  "recall": 0.3172690763052209,
+  "f1": 0.32277834525025534
+}

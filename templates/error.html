@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Please review the request{% endblock %}
+{% block content %}
+  <div class="pagehead">
+    <div>
+      <div class="kicker">
+        <i>
+        </i>Request {{ code }}
+      </div>
+      <h1>{{'Page not found' if code==404 else 'Please check your request'}}</h1>
+      <p>{{'Choose a photo under 9 MB and try again.' if code==413 else message}}</p>
+    </div>
+  </div>
+  <a class="outline" href="{{ url_for('inspect') }}">Return to inspection desk</a>
+{% endblock %}

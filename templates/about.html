@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Project data{% endblock %}
+{% block content %}
+  <div class="pagehead">
+    <div>
+      <div class="kicker">
+        <i>
+        </i>Reference
+      </div>
+      <h1>Project data</h1>
+      <p>Where the records come from, what the checks measure and how to read the results.</p>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat">
+      <span>Labeled inspections</span>
+      <strong>23,847</strong>
+    </div>
+    <div class="stat">
+      <span>Catalogued photos</span>
+      <strong>7,587</strong>
+    </div>
+    <div class="stat">
+      <span>Source photo boxes</span>
+      <strong>35,549</strong>
+    </div>
+  </div>
+  <div class="twopanels">
+    <section class="panel pad">
+      <div class="overline">Measurement records</div>
+      <h2>Historical track geometry</h2>
+      <p>Records span January 2007 to November 2013. Each contains a measured defect, line, track, milepost and the original red or yellow label.</p>
+      <p>The priority check estimates that recorded label. On {{ p.test|number }} records from held-out line and track groups, macro-F1 was {{ '%.3f'|format(p.report['macro avg']['f1-score']) }}. It marked {{ p.confusion_matrix[0][1] }} of {{ p.report.RED.support|int|number }} red records as yellow.</p>
+      <p class="hint">The measurements come from the INFORMS Railway Applications Section’s 2015 track geometry competition training workbook.</p>
+    </section>
+    <section class="panel pad">
+      <div class="overline">Track photographs</div>
+      <h2>Annotated track photos</h2>
+      <p>The original archive includes ten numbered groups. The supplied files do not identify their names. Boxes mark possible areas to inspect and may miss real findings.</p>
+      <p>The detector trained on 6,681 photos. On 300 held-out photos, recall was {{ '%.1f'|format(f.recall*100) }}% and mAP50 was {{ '%.1f'|format(f.map50*100) }}%. {% if displayed %}At the app’s display threshold, {{ displayed.matched_boxes|number }} of {{ displayed.displayed_boxes|number }} displayed boxes matched a source marking. There were {{ displayed.labeled_boxes|number }} source markings in total. {% endif %}Group 0 has no labeled examples in validation or test. Related video frames can appear across the supplied splits.</p>
+      <p class="hint">The photographs come from Ravikant Mordia and Arvind Kumar Verma’s <em>Multi-class defects in railway tracks</em>, version 2.</p>
+    </section>
+  </div>
+  <section class="panel pad">
+    <h2>Using the two collections</h2>
+    <p>Photo checks identify possible visual findings. Priority estimates use geometry measurements. The sources provide no shared location identifier for pairing a photo with an inspection. Visit plans group real historical records, and new visits and notes are saved locally for this project.</p>
+  </section>
+{% endblock %}

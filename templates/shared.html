@@ -1,0 +1,18 @@
+{% macro badge(p) %}
+  <span class="badge {{ p|lower }}">
+    <i>
+    </i>{{ p|display_priority }}</span>
+{% endmacro %}
+{% macro pager(endpoint,page,pages,params) %}
+  {% if pages>1 %}
+    <div class="pager">
+      {% if page>1 %}
+        <a class="outline" href="{{ url_for(endpoint,page=page-1,**params) }}">Previous</a>
+      {% endif %}
+      <span>Page {{ page }} of {{ pages }}</span>
+      {% if page<pages %}
+        <a class="outline" href="{{ url_for(endpoint,page=page+1,**params) }}">Next</a>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endmacro %}

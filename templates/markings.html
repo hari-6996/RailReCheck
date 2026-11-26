@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Source markings{% endblock %}
+{% block content %}
+  <a class="back"
+     href="{{ url_for('inspect',check=check) if check else url_for('inspect',sample=p.id) }}">← {{'Photo result' if check else 'Photo review'}}</a>
+  <div class="pagehead short">
+    <div>
+      <div class="kicker">
+        <i>
+        </i>Photo reference
+      </div>
+      <h1>Source markings</h1>
+      <p>Original annotations supplied with archive photo {{ p.id }}.</p>
+    </div>
+  </div>
+  <div class="desk">
+    <div class="viewer">
+      <div class="viewerhead">
+        <span>{{ icon("layers") }} Archive photo {{ p.id }}</span>
+      </div>
+      <div class="stage">
+        <div class="frame">
+          <img src="{{ url_for('photo_file',key=p.id) }}"
+               alt="Archive photo with its original annotation boxes">
+          <div class="boxes" id="boxes">
+            {% for b in boxes %}
+              <div class="box"
+                   style="left:{{ 100*b.x }}%;
+                          top:{{ 100*b.y }}%;
+                          width:{{ 100*b.w }}%;
+                          height:{{ 100*b.h }}%">
+                <b>{{ loop.index }}</b>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      <div class="viewercap">
+        <span>Dataset annotations</span>
+        <label>
+          <input type="checkbox" id="show-boxes" checked>
+          Show boxes
+        </label>
+      </div>
+    </div>
+    <div class="panel pad">
+      <div class="overline">Original labels</div>
+      <h2>{{ boxes|length }} marked area{{'' if boxes|length==1 else 's'}}</h2>
+      <p>Numbered boxes show the areas marked by the dataset annotators. Each area has a group ID from 0 to 9.</p>
+      <div class="resultlist">
+        {% for b in boxes %}
+          <div>
+            <span>
+              <b class="counter">{{ loop.index }}</b> Group {{ b.class_id }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+{% endblock %}

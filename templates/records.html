@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "shared.html" import badge,pager %}
+{% block title %}Plan a visit{% endblock %}
+{% block content %}
+  <div class="pagehead">
+    <div>
+      <div class="kicker">
+        <i>
+        </i>Visit planning
+      </div>
+      <h1>Find an inspection</h1>
+      <p>Choose a record to see nearby findings, check earlier inspections and assign a visit.</p>
+    </div>
+  </div>
+  <form class="filters">
+    <label>
+      Record number<input type="search"
+                          inputmode="numeric"
+                          name="q"
+                          pattern="[0-9]*"
+                          placeholder="e.g. 4"
+                          value="{{ q }}">
+    </label>
+    <label>
+      Line<select name="line">
+      <option value="">All lines</option>
+      {% for l in lines %}
+        <option {{'selected' if filters.line==l.line|string}}>{{ l.line }}</option>
+      {% endfor %}
+      </select>
+    </label>
+    <label>
+      Defect type<select name="kind">
+      <option value="">All types</option>
+      {% for k,v in kinds.items() %}
+        <option value="{{ k }}" {{'selected' if filters.kind==k}}>{{ v }}</option>
+      {% endfor %}
+      </select>
+    </label>
+    <label>
+      Recorded priority<select name="priority">
+      <option value="">All priorities</option>
+      {% for k in ['RED','YEL'] %}
+        <option value="{{ k }}" {{'selected' if filters.priority==k}}>{{ k|display_priority }}</option>
+      {% endfor %}
+      </select>
+    </label>
+    <label class="filtercheck">
+      <input type="checkbox" value="1" name="repeat" {{'checked' if repeat}}> Unassigned with earlier match
+    </label>
+    <button class="primary">Find records</button>
+  </form>
+  <div class="sectiontitle">
+    <h2>{{ total|number }} records</h2>
+    {% if q or repeat or filters.line or filters.kind or filters.priority %}
+      <a href="{{ url_for('records') }}">Clear filters</a>
+    {% endif %}
+  </div>
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Record</th>
+          <th>Inspection date</th>
+          <th>Location</th>
+          <th>Defect type</th>
+          <th>Priority</th>
+          <th>Visit</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in items %}
+          <tr>
+            <td>
+              <a href="{{ url_for('plan',key=r.id) }}">Record {{ r.id }} →</a>
+            </td>
+            <td>{{ r.inspected }}</td>
+            <td>
+              Line {{ r.line }} · Track {{ r.track }}<small>MP {{ '%.5f'|format(r.mile) }}</small>
+            </td>
+            <td>{{ kinds[r.kind] }}</td>
+            <td>{{ badge(r.priority) }}</td>
+            <td>
+              {% if r.visit %}
+                <a href="{{ url_for('visit',key=r.visit) }}">Visit {{ r.visit }}</a>
+        {% else %}Available{% endif %}
+          </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if not items %}
+      <div class="emptyline">No matching records. Try a different number or clear the filters.</div>
+    {% endif %}
+  </div>
+  {{ pager('records',page,pages,dict(q=q,repeat=1 if repeat else 0,**filters)) }}{% endblock %}
