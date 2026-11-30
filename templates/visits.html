@@ -33,7 +33,8 @@
           <span class="mini">{{ icon("case") }}</span>
           <div>
             <strong>Visit {{ v.id }} · {{ v.inspector }}</strong>
-            <small>Line {{ v.line }} · Track {{ v.track }} · {{ v.total }} assigned in total</small>
+            <small>{{ v.line|section }} · Line {{ v.line }} · Track {{ v.track }}{% if v.anchor_mile is not none %} · km {{ v.anchor_mile|km }}{% endif %} · {{ v.total }} assigned in total</small>
+            <small>Assigned {{ v.created|local_time }}{% if v.landmark %} · Meet at {{ v.landmark }}{% endif %}</small>
           </div>
           <div class="rowend">{{ v.reviewed }} reviewed · {{ v.followup }} follow-up {{ icon('chev', 15) }}</div>
         </a>

@@ -1,0 +1,183 @@
+{
+  "classes": [
+    "Healthy",
+    "Joint",
+    "Squats",
+    "SSquats"
+  ],
+  "counts": [
+    492,
+    408,
+    608,
+    330
+  ],
+  "train": 1097,
+  "validation": {
+    "images": 357,
+    "accepted": 334,
+    "correct": 343,
+    "accepted_correct": 326,
+    "confusion": [
+      [
+        80,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        82,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        128,
+        1
+      ],
+      [
+        5,
+        6,
+        2,
+        53
+      ]
+    ],
+    "report": {
+      "Healthy": {
+        "precision": 0.9411764705882353,
+        "recall": 1.0,
+        "f1-score": 0.9696969696969697,
+        "support": 80.0
+      },
+      "Joint": {
+        "precision": 0.9318181818181818,
+        "recall": 1.0,
+        "f1-score": 0.9647058823529412,
+        "support": 82.0
+      },
+      "Squats": {
+        "precision": 0.9846153846153847,
+        "recall": 0.9922480620155039,
+        "f1-score": 0.9884169884169884,
+        "support": 129.0
+      },
+      "SSquats": {
+        "precision": 0.9814814814814815,
+        "recall": 0.803030303030303,
+        "f1-score": 0.8833333333333333,
+        "support": 66.0
+      },
+      "accuracy": 0.9607843137254902,
+      "macro avg": {
+        "precision": 0.9597728796258208,
+        "recall": 0.9488195912614517,
+        "f1-score": 0.9515382934500581,
+        "support": 357.0
+      },
+      "weighted avg": {
+        "precision": 0.9621747085414905,
+        "recall": 0.9607843137254902,
+        "f1-score": 0.9593485474355469,
+        "support": 357.0
+      }
+    },
+    "accepted_by_class": [
+      77,
+      80,
+      129,
+      48
+    ],
+    "accepted_correct_by_class": [
+      77,
+      80,
+      128,
+      41
+    ]
+  },
+  "test": {
+    "images": 384,
+    "accepted": 353,
+    "correct": 347,
+    "accepted_correct": 340,
+    "confusion": [
+      [
+        119,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        80,
+        0,
+        1
+      ],
+      [
+        21,
+        1,
+        92,
+        4
+      ],
+      [
+        3,
+        6,
+        1,
+        56
+      ]
+    ],
+    "report": {
+      "Healthy": {
+        "precision": 0.8321678321678322,
+        "recall": 1.0,
+        "f1-score": 0.9083969465648855,
+        "support": 119.0
+      },
+      "Joint": {
+        "precision": 0.9195402298850575,
+        "recall": 0.9876543209876543,
+        "f1-score": 0.9523809523809523,
+        "support": 81.0
+      },
+      "Squats": {
+        "precision": 0.989247311827957,
+        "recall": 0.7796610169491526,
+        "f1-score": 0.8720379146919431,
+        "support": 118.0
+      },
+      "SSquats": {
+        "precision": 0.9180327868852459,
+        "recall": 0.8484848484848485,
+        "f1-score": 0.8818897637795275,
+        "support": 66.0
+      },
+      "accuracy": 0.9036458333333334,
+      "macro avg": {
+        "precision": 0.9147470401915232,
+        "recall": 0.9039500466054139,
+        "f1-score": 0.9036763943543271,
+        "support": 384.0
+      },
+      "weighted avg": {
+        "precision": 0.9136252015072573,
+        "recall": 0.9036458333333334,
+        "f1-score": 0.9019460732478559,
+        "support": 384.0
+      }
+    },
+    "accepted_by_class": [
+      118,
+      79,
+      102,
+      54
+    ],
+    "accepted_correct_by_class": [
+      118,
+      78,
+      92,
+      52
+    ]
+  },
+  "archive_views": 310,
+  "archive_accepted": 0
+}

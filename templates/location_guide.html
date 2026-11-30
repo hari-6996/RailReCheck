@@ -1,0 +1,27 @@
+{% macro address(r) %}
+  <div class="track-address">
+    <div><small>Demo section</small><strong>{{ r.line|section }}</strong></div><span aria-hidden="true">›</span>
+    <div><small>Line</small><strong>{{ r.line }}</strong></div><span aria-hidden="true">›</span>
+    <div><small>Track</small><strong>{{ r.track }}</strong></div><span aria-hidden="true">›</span>
+    <div><small>Start marker</small><strong>km {{ r.mile|km }}</strong></div>
+  </div>
+{% endmacro %}
+
+{% macro photos(r,field,refs) %}
+  {% if not field and not refs %}
+    <p class="no-photo">No verified photo for record {{ r.id }}.</p>
+  {% endif %}
+  {% if field %}
+    <h3 class="photo-label">Field evidence</h3>
+    <div class="record-gallery">{% for f in field %}
+      <a href="{{ url_for('inspect',check=f.id) }}"><img loading="lazy" src="{{ url_for('check_image',key=f.id) }}" alt="Field photo attached to record {{ r.id }}"><span>{{ f.title }}</span></a>
+    {% endfor %}</div>
+  {% endif %}
+  {% if refs %}
+    <h3 class="photo-label">Reference photos</h3>
+    <div class="record-gallery">{% for ref in refs %}
+      <div><a href="{{ url_for('markings',key=ref.photo,record=r.id) }}"><img loading="lazy" src="{{ url_for('photo_file',key=ref.photo,small=1) }}" alt="Archive reference for record {{ r.id }}"><span>Archive photo {{ ref.photo }}</span></a>
+      <p>{{ ref.basis }}</p><small>Reviewed by {{ ref.reviewer }}</small></div>
+    {% endfor %}</div>
+  {% endif %}
+{% endmacro %}

@@ -10,16 +10,7 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from src.models import detect
-
-
-def overlap(b, a):
-    x1, y1, x2, y2 = a
-    bx, by, bw, bh = b["x"], b["y"], b["w"], b["h"]
-    intersection = max(0, min(bx + bw, x2) - max(bx, x1)) * max(
-        0, min(by + bh, y2) - max(by, y1)
-    )
-    union = bw * bh + (x2 - x1) * (y2 - y1) - intersection
-    return intersection / union if union else 0
+from src.photo_review import matched_markings
 
 
 def score_thresholds(model, split, thresholds):
@@ -40,17 +31,9 @@ def score_thresholds(model, split, thresholds):
             boxes = detect(model, bank.read(member), threshold=min(thresholds))
             images += 1
             labeled += len(source)
-            claimed = set()
-            for box in boxes:
-                eligible = [
-                    (overlap(box, row[1:]), idx)
-                    for idx, row in enumerate(source)
-                    if row[0] == box["group"] and idx not in claimed
-                ]
-                best, idx = max(eligible, default=(0, -1))
-                matched = best >= 0.5
-                if matched:
-                    claimed.add(idx)
+            pairs = matched_markings(boxes, source)
+            for number, box in enumerate(boxes, start=1):
+                matched = number in pairs
                 for threshold in thresholds:
                     if box["score"] >= threshold:
                         displayed[threshold] += 1

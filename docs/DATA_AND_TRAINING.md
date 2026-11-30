@@ -32,9 +32,9 @@ The publisher describes 7,585 images. The counts below come from processing the 
 | Test | 300 | 1,494 | 3 |
 | Total | 7,587 | 35,549 | 34 |
 
-Training filenames contain 2,227 different base frame names after removing Roboflow export suffixes. The 6,681 training files include variants. The splits are image-based; frames from a single video can be closely related. Folder and text files in this upload do not contain a verified numeric ID to defect-name mapping. The interface preserves group numbers 0 through 9. Group 0 has 138 training annotations and none in validation or test.
+Training filenames contain 2,227 different base frame names after removing Roboflow export suffixes. The 6,681 training files include variants. The splits are image-based; frames from a single video can be closely related. Folder and text files in this upload do not contain a verified numeric ID to defect-name mapping. The inspection desk describes the position of each marked area. The original codes 0 through 9 remain in the photo data and an optional archive filter. Group 0 has 138 training annotations and none in validation or test.
 
-The geometry and photo archives have no shared record or reliable location key. Only field photos explicitly attached by a user are associated with a saved inspection task. The photos do not supply priority labels.
+The geometry and photo archives have no shared record or reliable location key. Field evidence is explicitly attached to an individual task. A separately labeled archive reference requires a reviewer, a stated verification source or measurement, and confirmation that the image shows the same damage. Each reference is recorded against one inspection ID. The photos do not supply severity or priority labels. Each archive check compares its stored boxes with the annotations for that exact image using the evaluation rule below. A reviewer can transcribe, correct or withdraw a damage grade from a separate report identifying the same photo. Field photos can have measurements explicitly confirmed at the same spot. The latest of those checks supplies the estimated review priority. Out-of-range readings are shown as uncertain. Archive photos are used independently of measurement examples.
 
 ## Rebuild the project assets
 

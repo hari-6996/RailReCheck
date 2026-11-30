@@ -1,0 +1,13 @@
+{% macro surface_result(estimate) %}
+<section class="surface-result {{estimate.prediction|default(estimate.state)}}" aria-label="Automatic railhead assessment">
+  <div class="overline">Automatic estimate · whole photo</div><h3>{{estimate.title}}</h3>
+  {% if estimate.state=='estimate' %}
+    <p>{{ {'Healthy':'The running surface resembles the clear-surface examples.', 'Joint':'A joint is visible across the rail. Its condition needs a joint inspection.', 'Squats':'The surface mark resembles the squat examples. The depth and extent need field confirmation.', 'SSquats':'The surface resembles examples labeled severe squat.'}[estimate.prediction] }}</p>
+    {% if estimate.prediction!='Joint' %}<ol class="condition-scale" aria-label="Visible squat pattern">
+      {% for key,label in [('Healthy','No squat'),('Squats','Squat'),('SSquats','Severe squat')] %}<li class="segment {{key}}" {% if estimate.prediction==key %}aria-current="step"{% endif %}>{{label}}</li>{% endfor %}</ol>{% endif %}
+    <details class="score-details"><summary>What supports this estimate?</summary><p>The leading pattern received {{estimate.score}}% of the classifier vote. This describes agreement among the decision trees. Damage depth requires a site measurement.</p></details>
+  {% elif estimate.state=='uncertain' %}<p>The close-up contains features shared by several patterns.</p>
+  {% else %}<p>This view is outside the types of railhead photos used to train the damage check.</p>{% endif %}
+  <p class="surface-action"><b>Next step</b> {{estimate.action}}</p>
+</section>
+{% endmacro %}

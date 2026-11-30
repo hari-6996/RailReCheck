@@ -1,122 +1,69 @@
 {% extends "base.html" %}
 {% from "shared.html" import badge %}
-{% block title %}Record {{ r.id }}{% endblock %}
+{% from "location_guide.html" import address,photos %}
+{% block title %}Plan a visit · Record {{ r.id }}{% endblock %}
 {% block content %}
-  <a class="back" href="{{ url_for('records') }}">← Find an inspection</a>
-  <div class="pagehead short">
-    <div>
-      <div class="kicker">
-        <i>
-        </i>Location review
-      </div>
-      <h1>Record {{ r.id }}</h1>
-      <p>{{ kinds[r.kind] }} · Line {{ r.line }}, track {{ r.track }} · Milepost {{ '%.5f'|format(r.mile) }}</p>
-    </div>
-    {{ badge(r.priority) }}
+  {% with r=r, area=area %}{% include 'rr_track_view.html' %}{% endwith %}
+<a class="back" href="{{ url_for('records') }}">← Choose a different location</a>
+<div class="pagehead short"><div><div class="kicker"><i></i>Visit planning</div>
+  <h1>Where to go</h1>
+  <p>On <strong>track {{ r.track }}</strong> of the <strong>{{ r.line|section|lower }}</strong>, the starting point is {{ r.mile|marker_description }}.</p>
+  <a class="mobile-assign" href="#assign">{{ 'Assign this visit' if available else 'View assignment' }} ↓</a>
+</div></div>
+<div class="planning dispatch">
+  <div>
+    <section class="panel pad guide">
+      {{ address(r) }}
+      <p class="hint">Section names are examples. Kilometre markers measure distance along the line.</p>
+      <div class="sectiontitle"><h2>Findings along this track</h2><span>{{ area|length }} in the group</span></div>
+      {% if area|length>1 %}<div class="orderlinks" aria-label="Order findings">
+        <a href="{{ url_for('plan',key=r.id,order='milepost') }}" class="{{ 'current' if order=='milepost' }}">Along the track</a>
+        <a href="{{ url_for('plan',key=r.id,order='distance') }}" class="{{ 'current' if order!='milepost' }}">Nearest first</a>
+      </div>{% endif %}
+      <ol class="track-stops">{% for n in area %}
+        <li class="{{ 'start-stop' if n.id==r.id }}">
+          <div><strong>{% if n.id==r.id %}Start here · km {{ n.mile|km }}{% elif n.mile==r.mile %}At the same marker{% else %}{{ '%.1f'|format(n.distance) }} m {{ 'toward lower km' if n.mile<r.mile else 'toward higher km' }}{% endif %}</strong>
+          <small>{{ kinds[n.kind] }} · <a href="{{ url_for('plan',key=n.id) }}">Record {{ n.id }}</a>{% if n.id!=r.id %} · km {{ n.mile|km }}{% endif %}</small></div>
+          <div class="stop-meta">{{ badge(n.priority) }}{% if n.visit %}<a href="{{ url_for('visit',key=n.visit) }}">Visit {{ n.visit }}</a>{% else %}<small>Available</small>{% endif %}</div>
+        </li>
+      {% endfor %}</ol>
+    </section>
+    <section class="panel pad" id="record-photos"><div class="overline">Record {{ r.id }} · {{ kinds[r.kind] }}</div><h2>Photos for this finding</h2>
+      {{ photos(r,field,references) }}
+      <p class="hint">Field evidence comes from this finding. An engineer can link a separate archive example after verifying that it illustrates the same damage.</p>
+      <div class="buttonrow"><a class="outline" href="{{ url_for('photos',record=r.id) }}">Review archive photos</a>
+      {% if selected_task %}<a class="quiet" href="{{ url_for('visit',key=selected_task.visit,_anchor='field-' ~ r.id) }}">Add field evidence</a>{% endif %}</div>
+    </section>
+    <section class="panel pad">
+      <h2>Earlier findings near the start</h2><p class="muted">Same type of finding within 25 metres, most recent first.</p>
+      {% if earlier %}<div class="tablewrap inner"><table><thead><tr><th>Record</th><th>Track marker</th><th>Distance</th><th>Priority</th></tr></thead>
+        <tbody>{% for n in earlier %}<tr><td><a href="{{ url_for('plan',key=n.id) }}">Record {{ n.id }}</a></td><td>km {{ n.mile|km }}</td><td>{{ '%.1f'|format(n.distance) }} m</td><td>{{ badge(n.priority) }}</td></tr>{% endfor %}</tbody>
+      </table></div>{% else %}<p class="emptyline">No earlier matching findings here.</p>{% endif %}
+    </section>
   </div>
-  <div class="planning">
-    <div>
-      <section class="panel pad">
-        <div class="overline">Same inspection · {{ r.inspected }}</div>
-        <h2>Findings within 500 metres</h2>
-        <p class="muted">These {{ area|length }} findings share this line, track and inspection date.</p>
-        {% if area|length>1 %}
-          <div class="orderlinks" aria-label="Order nearby findings">
-            <a href="{{ url_for('plan',key=r.id) }}"
-               class="{{'current' if order!='milepost'}}">Nearest first</a>
-            <a href="{{ url_for('plan',key=r.id,order='milepost') }}"
-               class="{{'current' if order=='milepost'}}">Milepost order</a>
-          </div>
-        {% endif %}
-        <div class="tablewrap inner">
-          <table>
-            <thead>
-              <tr>
-                <th>Record</th>
-                <th>Defect type</th>
-                <th>Milepost</th>
-                <th>Distance</th>
-                <th>Priority</th>
-                <th>Visit</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for n in area %}
-                <tr>
-                  <td>{{ n.id }}{% if n.id==r.id %}
-                    <small>Selected</small>
-              {% endif %}
-            </td>
-            <td>{{ kinds[n.kind] }}</td>
-            <td>{{ '%.5f'|format(n.mile) }}</td>
-            <td>{{ '%.1f'|format(n.distance) }} m</td>
-            <td>{{ badge(n.priority) }}</td>
-            <td>
-              {% if n.visit %}
-                <a href="{{ url_for('visit',key=n.visit) }}">Visit {{ n.visit }}</a>
-{% else %}Available{% endif %}
-  </td>
-  </tr>
-{% endfor %}
-</tbody>
-</table>
-</div>
-</section>
-<section class="panel pad">
-  <div class="overline">Location history</div>
-  <h2>Earlier matching findings</h2>
-  <p class="muted">Same defect type, line and track within 25 metres, on an earlier date.</p>
-  {% if earlier %}
-    <div class="tablewrap inner">
-      <table>
-        <thead>
-          <tr>
-            <th>Record</th>
-            <th>Inspection date</th>
-            <th>Distance</th>
-            <th>Amplitude</th>
-            <th>Priority</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for n in earlier %}
-            <tr>
-              <td>
-                <a href="{{ url_for('plan',key=n.id) }}">{{ n.id }}</a>
-              </td>
-              <td>{{ n.inspected }}</td>
-              <td>{{ '%.1f'|format(n.distance) }} m</td>
-              <td>{{ n.amplitude }}</td>
-              <td>{{ badge(n.priority) }}</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  {% else %}
-    <p class="emptyline">No earlier matching findings in the archive.</p>
-  {% endif %}
-</section>
-</div>
-<aside class="panel pad assign">
-  <span class="featureicon">{{ icon('case', 24) }}</span>
-  <h2>Assign a visit</h2>
-  <p class="muted">{{ available }} available finding{{'' if available==1 else 's'}} in this group.</p>
+  <aside class="panel pad assign" id="assign"><span class="featureicon">{{ icon('case',24) }}</span><h2>Assign this visit</h2>
   {% if available %}
+    <p class="muted">{{ available }} available finding{{ '' if available==1 else 's' }} will go to one engineer.</p>
     <form method="post" action="{{ url_for('assign',key=r.id) }}">
       <input type="hidden" name="token" value="{{ token }}">
-      <label>
-        Inspector name<input type="text"
-                             name="inspector"
-                             required
-                             maxlength="80"
-                             placeholder="e.g. Arun">
-      </label>
-      <button class="primary wide">Assign {{ available }} finding{{'' if available==1 else 's'}} {{ icon("arrow") }}</button>
+      <input type="hidden" name="expected_engineer" value="{{ recommended.id }}">
+      <input type="hidden" name="expected_count" value="{{ available }}">
+      <div class="suggested-person"><small>Recommended engineer</small><strong>{{ recommended.name }}</strong>
+      <span>{{ recommended.open_visits }} open visit{{ '' if recommended.open_visits==1 else 's' }} · Lowest workload</span></div>
+      <label>Meeting point <span class="unitnote">(optional)</span><input type="text" name="landmark" maxlength="140" placeholder="Enter a landmark your team knows"></label>
+      <button class="primary wide" name="mode" value="auto" type="submit">Auto-assign visit {{ icon('arrow',16) }}</button>
+      <details class="other-engineer"><summary>Choose a different engineer</summary>
+        <label>Demo engineer roster<select name="engineer_id">{% for e in roster %}<option value="{{ e.id }}">{{ e.name }} · {{ e.open_visits }} open</option>{% endfor %}</select></label>
+        <button class="outline wide" name="mode" value="manual" type="submit">Assign selected engineer</button>
+      </details>
+      <p class="hint">{{ roster|length }} fictional engineers · Assignment time is saved when you confirm.</p>
     </form>
   {% else %}
-    <a class="outline" href="{{ url_for('visits') }}">View saved visits</a>
-  {% endif %}
-</aside>
+    <p class="muted">These findings already belong to saved visits.</p>
+    {% if selected_task %}<div class="suggested-person"><small>Engineer for record {{ r.id }}</small><strong>{{ selected_task.inspector }}</strong>
+      <span>Meeting point · {{ selected_task.landmark or 'Not specified' }}</span></div>{% endif %}
+    {% for existing in area|map(attribute='visit')|unique %}<a class="outline" href="{{ url_for('visit',key=existing) }}">Open visit {{ existing }}</a>{% endfor %}
+    <a class="primary wide" href="{{ url_for('available_example') }}">Find an available location {{ icon('arrow',16) }}</a>
+  {% endif %}</aside>
 </div>
 {% endblock %}

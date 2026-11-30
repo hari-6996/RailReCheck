@@ -44,6 +44,7 @@ def build(inspections_zip, photo_zip, destination):
 
 def populate(inspections_zip, photo_zip, destination, db):
     db.executescript((ROOT / "data/schema.sql").read_text())
+    db.executescript((ROOT / "data/visit_locations.sql").read_text())
     with ZipFile(inspections_zip) as z:
         name = next(
             n

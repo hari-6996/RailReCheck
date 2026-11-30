@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Verify an area{% endblock %}
+{% block content %}
+<a class="back" href="{{url_for('grade_desk.home')}}">← Area grading</a>
+<div class="pagehead short"><div><h1>Verify an area</h1><p>Photo {{photo.id}} · {{'Source marking' if source=='mark' else 'Detected area'}} {{number}} · {{split}} recording</p></div></div>
+<div class="desk with-result"><section class="viewer">
+  <div class="viewerhead"><span>Photo {{photo.id}}</span><span class="viewerbadge">Area {{number}}</span></div>
+  <div class="stage"><div class="frame"><img src="{{url_for('photo_file',key=photo.id)}}" alt="Original inspection photograph"><div class="boxes"><div class="box" style="left:{{100*box.x}}%;top:{{100*box.y}}%;width:{{100*box.w}}%;height:{{100*box.h}}%"><b>{{number}}</b></div></div></div></div>
+  {% if source=='mark' %}<nav class="grade-paging" aria-label="Browse marked areas">{% if number>1 %}<a href="{{url_for('grade_desk.verify',source=source,key=key,number=number-1)}}">← Previous area</a>{% endif %}
+    <span>{{number}} of {{photo.box_count}}</span>
+    {% if number<photo.box_count %}<a href="{{url_for('grade_desk.verify',source=source,key=key,number=number+1)}}">Next area →</a>{% else %}<a href="{{url_for('grade_desk.home')}}">Choose another photo →</a>{% endif %}</nav>{% endif %}
+</section>
+<section class="panel controls">
+  <h2>{{'Review saved decision' if previous else 'What grade is supported?'}}</h2>
+  <div class="crop-review"><img src="{{url_for('grade_desk.detail',source=source,key=key,number=number)}}" alt="Detail of the exact marked area"><div><b>Area {{number}}</b><small>{{box|area_position}}</small></div></div>
+  {% if previous %}<p class="field-example">Saved as <b>{{previous.grade}}</b> by {{previous.reviewer}} · {{previous.created|local_time}}</p>{% endif %}
+  <form class="grade-verify" action="{{url_for('grade_desk.verify',source=source,key=key,number=number)}}" method="post">
+    <input type="hidden" name="token" value="{{token}}"><input type="hidden" name="previous" value="{{previous.id if previous else 0}}">
+    <fieldset><legend>Inspector’s decision</legend><div class="grade-picker">{% for g in options %}
+      <label><input type="radio" name="grade" value="{{g}}" required {% if previous and previous.grade==g %}checked{% endif %}><span>{{g}}</span></label>
+    {% endfor %}</div></fieldset>
+    <small>Choose “Cannot tell” when the evidence is insufficient. Choose “No visible defect” for a confirmed false highlight.</small>
+    <label>Inspector’s name<input name="reviewer" required minlength="2" maxlength="100" value="{{previous.reviewer if previous else ''}}"></label>
+    <label>Inspection evidence or report reference<textarea name="evidence" required rows="3" minlength="3" maxlength="400" placeholder="Identify the report or field observation that supports this decision.">{{previous.evidence if previous else ''}}</textarea></label>
+    <label class="confirm-spot"><input type="checkbox" name="verified" required value="yes">I independently assessed this exact area and verified this decision against the inspection evidence.</label>
+    <button type="submit" class="primary">Save verified decision</button>
+  </form>
+  {% if source=='check' %}<a class="ref-link" href="{{url_for('inspect',check=key,area=number,_anchor='area-review')}}">Return to the photo check</a>{% endif %}
+</section></div>
+{% endblock %}

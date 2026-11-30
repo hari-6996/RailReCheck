@@ -1,0 +1,19 @@
+{% macro assessment(reading) %}
+  <section class="assessment {{ 'assess-uncertain' if reading and reading.outside else 'assess-red' if reading and reading.priority=='RED' else 'assess-yellow' if reading else 'assess-photo' }}" aria-label="Damage assessment">
+    <h3>Review priority from measurements</h3>
+    {% if reading and reading.outside %}
+      <strong class="assessment-status">Priority uncertain</strong>
+      <p>At least one reading falls outside the examples available for this type of finding.</p>
+    {% elif reading %}
+      <strong class="assessment-status">{{ 'Higher review priority' if reading.priority=='RED' else 'Follow-up recommended' }}</strong>
+      <p><b>{{ 'Red' if reading.priority=='RED' else 'Yellow' }} estimate.</b> These readings resemble past inspections with this priority. An engineer can confirm the condition at the site.</p>
+    {% endif %}
+  </section>
+{% endmacro %}
+
+{% macro next_step(reading) %}
+  {% if reading.outside %}Check the units, sign and length against the inspection sheet. Ask an engineer to review the readings before assigning a priority.
+  {% elif reading.priority=='RED' %}Flag the readings for prompt review by the responsible engineer. Include the location and the original inspection sheet.
+  {% else %}Arrange a follow-up for this location. Compare the reading with earlier inspections and record whether it has changed.
+  {% endif %}
+{% endmacro %}

@@ -1,0 +1,32 @@
+<section class="area-review" id="area-review" aria-label="Review this photo or a numbered area">
+  <h3>Numbered photo features</h3>
+  <nav class="area-picker" aria-label="Select photo area"><a href="{{url_for('inspect',check=check.id,area=0,_anchor='area-review')}}" {% if not area %}aria-current="true"{% endif %}>Whole photo</a>
+    {% for b in result.boxes %}<a href="{{url_for('inspect',check=check.id,area=loop.index,_anchor='area-review')}}" aria-label="Select area {{loop.index}}{% if loop.index in area_reviews %}, reviewed{% endif %}" {% if area==loop.index %}aria-current="true"{% endif %}>{{loop.index}}{% if loop.index in area_reviews %}<span aria-hidden="true"> ✓</span>{% endif %}</a>{% endfor %}</nav>
+  {% if selected_box %}
+    {% if area_prediction.state=='prediction' %}<section class="area-estimate" aria-label="Automatic area grade">
+      <div class="overline">Automatic grade · Area {{area}}</div>
+      <strong>{{area_prediction.title}}</strong>
+        <p>{{ grades.get(area_prediction.title, 'Check the original photo if a defect is suspected at this location.') }}</p>
+        <small>{{ 'This estimate assumes the marked spot is a defect. An inspector should confirm its presence.' if area_prediction.conditional else 'Estimated from this crop. An inspector can confirm the finding.' }}</small>
+    </section>{% endif %}
+    <div class="crop-review"><img src="{{url_for('area_crop',key=check.id,area=area)}}" alt="Enlarged detail of area {{area}}"><div><strong>Area {{area}} · {{selected_box|area_position}}</strong><small>Box covers {{'%.1f'|format(selected_box.w * selected_box.h * 100)}}% of the photo</small>
+    {% if comparison %}<small>{{'Overlaps source marking ' ~ comparison.matches[area] if area in comparison.matches else 'No matching source marking'}}</small>{% endif %}</div></div>
+  {% else %}
+    <dl class="image-facts"><div><dt>Photo size</dt><dd>{{estimate.width}} × {{estimate.height}} px</dd></div><div><dt>Numbered features</dt><dd>{{result.boxes|length}}</dd></div></dl>
+  {% endif %}
+  {% set active=area_reviews.get(area) %}
+  {% if active %}<div class="observer-result"><span>Inspector’s visual grade · {{'area ' ~ area if area else 'whole photo'}}</span><strong>{{active.grade}}</strong><p>{{active.note}}</p><small>{{active.reviewer}} · {{active.created|local_time}}</small><p><b>Next step</b> {{grades[active.grade]}}</p></div>{% endif %}
+  <details class="observation-form"><summary>{{'Update visual grade' if active else 'Record a visual grade'}}</summary>
+    <form action="{{url_for('review_area',key=check.id,area=area)}}" method="post">
+      <input type="hidden" name="token" value="{{token}}"><input type="hidden" name="previous" value="{{active.id if active else 0}}">
+      <fieldset><legend>Your assessment of {{'area ' ~ area if area else 'the whole photo'}}</legend><div class="grade-picker">
+        {% for g in grades %}<label><input type="radio" name="grade" value="{{g}}" data-action="{{grades[g]}}" required {% if active and active.grade==g %}checked{% endif %}><span>{{g}}</span></label>{% endfor %}</div></fieldset>
+      <p class="grade-action-preview" role="status" hidden></p><label>Your name<input name="reviewer" minlength="2" maxlength="100" required value="{{active.reviewer if active else ''}}"></label>
+      <label>What can you see?<textarea name="note" minlength="3" maxlength="400" rows="2" required placeholder="Describe the mark or why you need another view.">{{active.note if active else ''}}</textarea></label>
+      <button type="submit" class="outline">Save visual grade</button>
+    </form>
+    {% if area and sample %}<a class="ref-link" href="{{url_for('grade_desk.verify',source='check',key=check.id,number=area)}}">Verify this area for training or testing</a>{% endif %}
+  </details>
+
+</section>
+<script defer src="{{url_for('static',filename='area_review.js')}}"></script>

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from 'shared.html' import badge %}
+{% from 'location_guide.html' import address,photos %}
 {% block title %}Visit {{ v.id }}{% endblock %}
 {% block content %}
   <a class="back" href="{{ url_for('visits') }}">← Saved visits</a>
@@ -10,9 +11,18 @@
         </i>Assigned visit
       </div>
       <h1>Visit {{ v.id }}</h1>
-      <p>Inspector {{ v.inspector }} · {{ tasks|length }} finding{{'' if tasks|length==1 else 's'}} · Created {{ v.created }} UTC</p>
+      <p>Assigned to {{ v.inspector }} · {{ tasks|length }} finding{{'' if tasks|length==1 else 's'}} · Assigned {{ v.created|local_time }}</p>
     </div>
   </div>
+  {% if v.anchor_record %}
+    <section class="panel pad destination">
+      <h2>Where to meet</h2>
+      <p><strong>{{ v.landmark or 'No meeting point entered' }}</strong></p>
+      {{ address(v) }}
+      <p>The starting point is {{ v.mile|marker_description }}.</p>
+      <a href="{{ url_for('plan',key=v.anchor_record) }}">Open the track guide for record {{ v.anchor_record }}</a>
+    </section>
+  {% endif %}
   <div class="taskgrid">
     {% for r in tasks %}
       <section class="panel pad task">
@@ -20,7 +30,7 @@
           <a href="{{ url_for('plan',key=r.id) }}">Record {{ r.id }} ↗</a>{{ badge(r.priority) }}
         </div>
         <h2>{{ kinds[r.kind] }}</h2>
-        <p class="muted">Line {{ r.line }} · Track {{ r.track }} · MP {{ '%.5f'|format(r.mile) }}</p>
+        <p class="muted">{{ r.line|section }} · Line {{ r.line }} · Track {{ r.track }} · km {{ r.mile|km }}</p>
         <form method="post" action="{{ url_for('review',key=v.id,rid=r.id) }}">
           <input type="hidden" name="token" value="{{ token }}">
           <input type="hidden" name="version" value="{{ r.version }}">
@@ -39,25 +49,23 @@
           </label>
           <button class="outline">Save record {{ r.id }}</button>
         </form>
-        <details class="attach">
-          <summary>Field photos ({{ evidence.get(r.id,[])|length }})</summary>
-          {% for e in evidence.get(r.id,[]) %}
-            <a class="attachment" href="{{ url_for('inspect',check=e.id) }}">{{ icon('photo', 15) }} {{ e.title }}</a>
-          {% endfor %}
+        <div class="visit-evidence" id="field-{{ r.id }}">
+          <h3>Record photos</h3>{{ photos(r,evidence.get(r.id,[]),references.get(r.id,[])) }}
+          <a class="ref-link" href="{{ url_for('photos',record=r.id) }}">Review archive references</a>
           <form method="post"
                 enctype="multipart/form-data"
                 action="{{ url_for('attach_photo',key=v.id,rid=r.id) }}"
                 data-busy="Saving photo…">
             <input type="hidden" name="token" value="{{ token }}">
             <label>
-              Attach a photo from this finding<input type="file"
+              Field evidence from this record<input type="file"
                                                      name="image"
                                                      required
                                                      accept="image/jpeg,image/png,image/webp">
             </label>
             <button class="outline" type="submit">Save and check photo</button>
           </form>
-        </details>
+        </div>
       </section>
     {% endfor %}
   </div>
@@ -70,7 +78,7 @@
         <div class="listrow">
           <div>
             <strong>Record {{ e.record }} · {{ e.status }}</strong>
-            <small>{{ e.created }} UTC</small>
+            <small>{{ e.created|local_time }}</small>
             {% if e.note %}
               <p class="savednote">{{ e.note }}</p>
             {% endif %}

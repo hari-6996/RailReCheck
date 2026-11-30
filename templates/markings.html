@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Source markings{% endblock %}
 {% block content %}
+  {% if target %}<a class="back" href="{{ url_for('photos',record=target.id) }}">← Candidate photos for record {{ target.id }}</a>{% else %}
   <a class="back"
      href="{{ url_for('inspect',check=check) if check else url_for('inspect',sample=p.id) }}">← {{'Photo result' if check else 'Photo review'}}</a>
+  {% endif %}
   <div class="pagehead short">
     <div>
       <div class="kicker">
@@ -10,7 +12,7 @@
         </i>Photo reference
       </div>
       <h1>Source markings</h1>
-      <p>Original annotations supplied with archive photo {{ p.id }}.</p>
+      <p>See where the original reviewer marked archive photo {{ p.id }}.</p>
     </div>
   </div>
   <div class="desk">
@@ -44,17 +46,30 @@
       </div>
     </div>
     <div class="panel pad">
-      <div class="overline">Original labels</div>
-      <h2>{{ boxes|length }} marked area{{'' if boxes|length==1 else 's'}}</h2>
-      <p>Numbered boxes show the areas marked by the dataset annotators. Each area has a group ID from 0 to 9.</p>
-      <div class="resultlist">
-        {% for b in boxes %}
-          <div>
-            <span>
-              <b class="counter">{{ loop.index }}</b> Group {{ b.class_id }}</span>
-          </div>
-        {% endfor %}
-      </div>
+      <div class="overline">Original photo review</div>
+      <h2>{{ (boxes|length) ~ (' marked area' if boxes|length==1 else ' marked areas') if boxes else 'No areas marked' }}</h2>
+      <p>{{ 'Find each numbered box in the photo. Its position is listed below.' if boxes else 'The archive reviewer supplied no boxes for this photo.' }}</p>
+      {% if boxes %}<ol class="source-areas">{% for b in boxes %}<li>Area {{ loop.index }} · {{ b|area_position }}</li>{% endfor %}</ol>{% endif %}
+      <p class="hint">These markings identify places to inspect. The archive has no damage severity rating for this photo.</p>
+      {% if check and not target %}<a class="outline" href="{{ url_for('inspect',check=check) }}">Back to photo result</a>{% endif %}
     </div>
   </div>
+  {% if target %}<section class="panel pad review-reference">
+    <div class="overline">Reference review · Record {{ target.id }}</div>
+    <h2>{{ kinds[target.kind] }} · Archive photo {{ p.id }}</h2>
+    {% if existing %}
+      <p>Reference photo verified by <strong>{{ existing.reviewer }}</strong> · {{ existing.created|local_time }}</p><p>{{ existing.basis }}</p>
+      <div class="buttonrow"><a class="outline" href="{{ url_for('plan',key=target.id,_anchor='record-photos') }}">View on record</a>
+      <form method="post" action="{{ url_for('remove_reference',key=target.id,photo=p.id) }}"><input type="hidden" name="token" value="{{ token }}"><button class="quiet">Remove reference link</button></form></div>
+    {% else %}
+      <p>Use a verified inspection note, measurement or source description to check the damage type. The marked areas alone do not establish the type of damage.</p>
+      <form method="post" action="{{ url_for('save_reference',key=target.id,photo=p.id) }}">
+        <input type="hidden" name="token" value="{{ token }}">
+        <label>Reviewing engineer<select name="engineer" required><option value="">Choose your demo engineer</option>{% for e in roster %}<option value="{{ e.id }}">{{ e.name }}</option>{% endfor %}</select></label>
+        <label>Verification basis<textarea name="basis" required minlength="10" maxlength="600" rows="3" placeholder="Describe the visible damage and the source that confirms its type."></textarea></label>
+        <label class="review-confirm"><input type="checkbox" required name="confirmed" value="yes">I verified that this example shows the same damage type.</label>
+        <button class="primary">Link as reference photo</button> <a class="quiet" href="{{ url_for('plan',key=target.id,_anchor='record-photos') }}">Return without linking</a>
+      </form>
+    {% endif %}
+  </section>{% endif %}
 {% endblock %}

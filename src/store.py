@@ -67,3 +67,18 @@ def repeat_queue(limit=5):
                     ORDER BY i.inspected DESC, i.id LIMIT ?""",
         (limit,),
     )
+
+
+def engineer_roster():
+    """One open visit counts once, regardless of how many findings it contains."""
+    return rows("""
+        WITH workload AS (
+            SELECT v.id, trim(v.inspector) COLLATE NOCASE AS engineer,
+                   EXISTS(SELECT 1 FROM tasks t WHERE t.visit=v.id AND t.status!='Reviewed') AS is_open
+            FROM visits v
+        )
+        SELECT e.id,e.name,coalesce(sum(w.is_open),0) AS open_visits,
+               coalesce(max(w.id),0) AS last_visit
+        FROM engineers e LEFT JOIN workload w ON e.name=w.engineer
+        GROUP BY e.id ORDER BY open_visits,last_visit,e.id
+    """)

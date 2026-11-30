@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Area grading{% endblock %}
+{% block content %}
+<a class="back" href="{{url_for('inspect')}}">← Inspection desk</a>
+<div class="pagehead short"><div><h1>Area grading</h1><p>Teach RailReCheck to estimate the damage level of a marked area using verified inspection grades.</p></div></div>
+<section class="panel pad">
+  <h2>Choose a real photo to review</h2>
+  <p>Open a marked area. An inspector can enter its grade and the field evidence that supports it. Photos from the same recording stay together for training or testing.</p>
+  <div class="grade-sources">{% for p in suggestions %}
+    <a href="{{url_for('grade_desk.verify',source='mark',key=p.id,number=1)}}"><img src="{{url_for('photo_file',key=p.id,small=1)}}" alt=""><div><b>Photo {{p.id}}</b><small>{{p.part}} · {{p.count}} marked {{'area' if p.count==1 else 'areas'}}</small></div></a>
+  {% endfor %}</div>
+  <a class="ref-link" href="{{url_for('photos',grade=1,mark='marked')}}">Browse the full archive</a>
+</section>
+<div class="grade-columns">
+  <section class="panel pad"><h2>Verified grades</h2>
+    <p>{{status.total}} usable {{'area' if status.total==1 else 'areas'}} · {{status.sequences.Training}} training and {{status.sequences.Test}} test sequences.</p>
+    <table class="grade-counts"><thead><tr><th scope="col">Inspector’s decision</th><th scope="col">Training</th><th scope="col">Test</th></tr></thead>
+      <tbody>{% for name,counts in status.counts.items() %}<tr><th scope="row">{{name}}</th><td>{{counts[0]}}</td><td>{{counts[1]}}</td></tr>{% endfor %}</tbody></table>
+    <p class="hint">“Cannot tell” stays in the review history. Only independently verified results count toward training.</p>
+  </section>
+  <section class="panel pad"><h2>Train and test</h2>
+    {% if status.missing %}
+      <p>Each damage level needs verified examples in both columns. Use at least two training recordings so the model can learn how much appearance varies between recordings.</p>
+      <p class="hint">Still needed · {{status.missing|join(', ')}}.</p>
+    {% else %}<p>Train on the verified training areas and evaluate on the held-out recordings. The new result appears below.</p>{% endif %}
+    <form action="{{url_for('grade_desk.train')}}" method="post" data-busy="Training and testing…"><input name="token" value="{{token}}" type="hidden">
+      <button type="submit" class="primary" {% if status.missing %}disabled{% endif %}>Train and test area model</button></form>
+    {% if stale %}<p>Verified grades have changed. Train again before displaying new estimates.</p>{% endif %}
+  </section>
+</div>
+{% if report %}
+<section class="panel pad"><h2>Held-out test results</h2>
+  <p>{{'Area estimates are enabled.' if report.enabled and not stale else 'Area estimates are awaiting more evidence or retraining.'}} Last run {{model.trained|local_time}}.</p>
+  <dl class="image-facts"><div><dt>Test areas</dt><dd>{{report.test}}</dd></div><div><dt>Estimates returned</dt><dd>{{report.displayed}}</dd></div>
+    <div><dt>Correct among returned</dt><dd>{{report.correct}} / {{report.displayed}}</dd></div><div><dt>Severe areas identified</dt><dd>{{report.severe_found}} / {{report.severe_total}}</dd></div></dl>
+  <details class="support"><summary>Results for each grade</summary>
+    <p>Rows show the inspector’s grade. Columns show the most likely model grade before uncertain estimates were withheld.</p>
+    <div class="grade-table-wrap"><table class="grade-counts"><thead><tr><th>Verified grade</th>{% for g in report.classes %}<th>{{g}}</th>{% endfor %}</tr></thead><tbody>
+      {% for row in report.confusion %}<tr><th scope="row">{{report.classes[loop.index0]}}</th>{% for n in row %}<td>{{n}}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+    <p>Macro-F1 on {{report.test}} areas · {{'%.2f'|format(report.macro)}}. Always guessing the most frequent training grade · {{'%.2f'|format(report.baseline)}}.</p>
+  </details>
+  <p class="hint">A small test set can give an unstable result. These scores cover the inspected archive sequences.</p>
+</section>
+{% endif %}
+{% endblock %}

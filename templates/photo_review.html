@@ -1,0 +1,61 @@
+{% macro comparison_card(boxes, comparison) %}
+  <section class="assessment assess-photo" aria-label="Photo findings">
+    <h3>{{ 'Compared with the original photo markings' if comparison else 'Where to look' }}</h3>
+    {% if comparison %}
+      {% set n=boxes|length %}{% set m=comparison.matches|length %}
+      <strong class="assessment-status">
+        {%- if n and m==n %}{{ 'The highlight matches' if n==1 else 'All ' ~ n ~ ' highlights match' }} the archive
+        {%- elif m %}{{ m }} of {{ n }} highlights {{ 'matches' if m==1 else 'match' }} an archive marking
+        {%- elif n %}{{ 'The highlight has' if n==1 else 'The highlights have' }} no matching archive marking
+        {%- elif comparison.original %}The archive marks {{ comparison.original }} {{ 'spot' if comparison.original==1 else 'spots' }} to inspect
+        {%- else %}No spots marked in either review{% endif -%}
+      </strong>
+      <p>Original markings: {{ comparison.original }} · Also highlighted: {{ m }} · Missed by this check: {{ comparison.missed|length }}.</p>
+      <p class="hint">The archive marks locations in the photo. It supplies no damage grade.</p>
+    {% elif boxes %}
+      <strong class="assessment-status">Start with area 1 · {{ boxes[0]|area_position|lower }}</strong>
+      <p>Review the numbered highlight{{ 's' if boxes|length!=1 }} against what you observed at the site.</p>
+    {% else %}
+      <strong class="assessment-status">Review the original photo</strong><p>The automatic check selected no spot. The image alone cannot clear the track.</p>
+    {% endif %}
+  </section>
+{% endmacro %}
+
+{% macro archive_action(comparison) %}
+  {% if comparison.missed %}
+    {% set first=comparison.missed[0] %}
+    Start with original marking {{ first.number }} in the {{ first|area_position|lower }}. The automatic check missed it.
+    {% if comparison.extra %}Then check the {{ comparison.extra }} extra highlight{{ 's' if comparison.extra!=1 }} against the original photo.{% endif %}
+  {% elif comparison.extra %}
+    Inspect the {{ comparison.extra }} highlight{{ 's' if comparison.extra!=1 }} without a corresponding archive marking. Check the original image before recording a finding.
+  {% elif comparison.original %}
+    Open the original markings to examine the highlighted spots. Use a report for this photo if you need a damage grade.
+  {% else %}
+    Inspect the whole image if you suspect damage. Neither review picked out a particular spot.
+  {% endif %}
+{% endmacro %}
+
+{% macro report_card(report, check, token) %}
+  <section class="reported-grade" aria-label="Documented damage severity">
+    {% set active=report and report.grade!='Withdrawn' %}
+    {% if active %}
+      <h3>Reported damage severity</h3><strong class="reported-level {{ report.grade|lower }}">{{ report.grade }}</strong>
+      <p>{{ report.source }}</p><small>Recorded by {{ report.reviewer }} · {{ report.created|local_time }}</small>
+    {% endif %}
+    <details>
+      <summary>{{ 'Update reported severity' if active else 'Add severity from an inspection report' }}</summary>
+      <p>Enter the grade given in a report that identifies this exact photo. Box counts and detection scores do not measure damage severity.</p>
+      <form method="post" action="{{ url_for('save_photo_report',key=check.id) }}">
+        <input type="hidden" name="token" value="{{ token }}">
+        <input type="hidden" name="previous" value="{{ report.id if report else 0 }}">
+        <label>Reported grade<select name="grade" required><option value="">Select a grade</option>
+          {% for g in ['Minor','Moderate','Severe'] %}<option value="{{ g }}">{{ g }}</option>{% endfor %}
+          {% if active %}<option value="Withdrawn">Withdraw this grade</option>{% endif %}</select></label>
+        <label>Report reference or correction note<input name="source" required minlength="3" maxlength="300" placeholder="Report ID and page or photo reference"></label>
+        <label>Recorded by<input name="reviewer" required minlength="2" maxlength="100" placeholder="Your name"></label>
+        <label class="confirm-spot"><input type="checkbox" required name="verified" value="yes">I checked that this report entry or correction applies to this photo.</label>
+        <button class="outline" type="submit">Save report entry</button>
+      </form>
+    </details>
+  </section>
+{% endmacro %}

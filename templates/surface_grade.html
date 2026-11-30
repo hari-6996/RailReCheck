@@ -1,0 +1,19 @@
+{% if surface.state == 'graded' %}
+  <h2>Estimated surface grade</h2>
+  <section class="scan-grade" aria-label="Automatic damage estimate">
+    <div class="scan-grade-readout"><div>
+      <div class="grade-value">Grade {{ surface.grade }} <span>of 7</span></div>
+      <p>{{ surface.description }}</p>
+    </div><figure><img src="data:image/jpeg;base64,{{ surface.preview }}" alt="Rail surface crop used for the grade"><figcaption>Graded surface</figcaption></figure></div>
+    <ol class="scan-scale" aria-label="Damage scale from 0 to 7">
+      {% for n in range(8) %}<li {% if n == surface.grade %}aria-current="step"{% endif %}>{{ n }}</li>{% endfor %}
+    </ol>
+    <div class="scale-ends"><span>No visible damage</span><span>Severe damage</span></div>
+  </section>
+  <p class="muted">This estimate covers the rail surface shown in the crop. Its accuracy on these archive photos is unverified.</p>
+  <details class="support grade-note"><summary>How to read this grade</summary><p>The model compares the surface with expert-graded rail images. Higher numbers indicate more visible deterioration. The numbered boxes highlight individual features for a closer look. An inspector can confirm the condition with field evidence.</p></details>
+{% else %}
+  <h2>Surface grade unavailable</h2>
+  <p>{{ surface.reason }}</p>
+  <p class="muted">Try a clear, evenly lit photo looking down on the top of one rail. The numbered boxes can still help you inspect other visible features.</p>
+{% endif %}

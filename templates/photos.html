@@ -2,7 +2,8 @@
 {% from "shared.html" import pager %}
 {% block title %}Photo archive{% endblock %}
 {% block content %}
-  <a class="back" href="{{ url_for('inspect') }}">← Inspection desk</a>
+  {% set grading = request.args.get('grade')=='1' and not target %}
+  {% if target %}<a class="back" href="{{ url_for('plan',key=target.id,_anchor='record-photos') }}">← Record {{ target.id }}</a>{% elif grading %}<a class="back" href="{{url_for('grade_desk.home')}}">← Area grading</a>{% else %}<a class="back" href="{{ url_for('inspect') }}">← Inspection desk</a>{% endif %}
   <div class="pagehead short">
     <div>
       <div class="kicker">
@@ -10,10 +11,10 @@
         </i>Photo collection
       </div>
       <h1>Photo archive</h1>
-      <p>Select a photograph to open it at the inspection desk.</p>
+      {% if target %}<p>Inspect a candidate for {{ kinds[target.kind] }} · Record {{ target.id }}. Opening a photo lets you review its markings before deciding whether to link it.</p>{% elif grading %}<p>Open a marked photograph to verify its areas.</p>{% else %}<p>Select a photograph to open it at the inspection desk.</p>{% endif %}
     </div>
   </div>
-  <form class="filters">
+  <form class="filters">{% if grading %}<input type="hidden" name="grade" value="1">{% endif %}{% if target %}<input type="hidden" name="record" value="{{ target.id }}">{% endif %}
     <label>Photo number
       <input type="search" name="q" inputmode="numeric" pattern="[0-9]*" placeholder="e.g. 204" value="{{q}}">
     </label>
@@ -24,14 +25,12 @@
         <option value="empty" {{'selected' if mark=='empty'}}>Without marked areas</option>
       </select>
     </label>
-    <label>
-      Annotated group<select name="group">
-      <option value="">All groups</option>
-      {% for n in range(10) %}
-        <option value="{{ n }}" {{'selected' if group==n|string}}>Group {{ n }}</option>
-      {% endfor %}
-      </select>
-    </label>
+    <details class="archive-codes" {{ 'open' if group }}><summary>Archive label filter</summary>
+      <label>Original label code<select name="group">
+        <option value="">Any label</option>
+        {% for n in range(10) %}<option value="{{ n }}" {{ 'selected' if group==n|string }}>Code {{ n }}</option>{% endfor %}
+      </select></label>
+    </details>
     <button class="primary">Apply filters</button>
   </form>
   <div class="sectiontitle">
@@ -39,15 +38,15 @@
   </div>
   <div class="gallery">
     {% for r in items %}
-      <a href="{{ url_for('inspect',sample=r.id) }}">
+      <a href="{{ url_for('markings',key=r.id,record=target.id) if target else url_for('grade_desk.verify',source='mark',key=r.id,number=1) if grading and r.box_count else url_for('inspect',sample=r.id) }}">
         <img loading="lazy"
              src="{{ url_for('photo_file',key=r.id,small=1) }}"
              alt="Track photo {{ r.id }}">
         <strong>Photo {{ r.id }}</strong>
-        <small>{{ r.box_count }} source annotation{{'' if r.box_count==1 else 's'}}</small>
+        <small>{{ r.box_count }} area{{'' if r.box_count==1 else 's'}} marked by the reviewer</small>
       </a>
     {% endfor %}
   </div>
   {% if not items %}
     <div class="emptyline">No photos match these filters.</div>
-  {% endif %}{{ pager('photos',page,pages,dict(split=split,group=group,mark=mark,q=q)) }}{% endblock %}
+  {% endif %}{{ pager('photos',page,pages,dict(grade=1 if grading else none,split=split,group=group,mark=mark,q=q,record=target.id if target else none)) }}{% endblock %}

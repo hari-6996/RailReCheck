@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "railhead_result.html" import surface_result %}
+{% block title %}Graded photo examples{% endblock %}
+{% block content %}
+<div class="pagehead"><div><div class="kicker"><i></i>Inspection workspace</div><h1>Graded photo examples</h1><p>Select a reference photo to compare the automatic estimate with its published label.</p></div></div>
+<nav class="switch method-switch" aria-label="Inspection method"><a href="{{url_for('inspect')}}">{{icon('photo')}}Photo review</a><a href="{{url_for('inspect',mode='measurement')}}">{{icon('ruler')}}Track measurements</a><a class="on" aria-current="page" href="{{url_for('railhead_examples')}}">Graded examples</a></nav>
+<section class="desk with-result"><div class="panel example-panel"><div class="viewerhead"><strong>Railhead close-up</strong><span>Reference photo</span></div>
+  <div class="example-stage"><img src="{{url_for('static',filename='railhead/' ~ key ~ '.png')}}" alt="Top-down railhead reference labeled {{examples[key]}}"></div>
+  <nav class="grade-gallery" aria-label="Choose a reference photo">{% for slug,name in examples.items() %}<a href="{{url_for('railhead_examples',example=slug)}}" {% if slug==key %}aria-current="page"{% endif %}><img src="{{url_for('static',filename='railhead/' ~ slug ~ '.png')}}" alt=""><span>{{name}}</span></a>{% endfor %}</nav></div>
+  <div class="panel controls"><div class="overline">Damage assessment</div><h2>{{examples[key]}} example</h2>{{surface_result(estimate)}}
+    <dl class="image-facts"><div><dt>Published label</dt><dd>{{examples[key]}}</dd></div><div><dt>View</dt><dd>Top of one rail</dd></div></dl>
+    <p class="hint">A squat is a surface defect on the part of the rail that wheels run on.</p><a class="primary wide" href="{{url_for('inspect')}}">Check my own photo</a></div>
+</section>
+<p class="hint">Teaching photos cropped from Figure 6, Zhang et al. (2024), <a href="https://doi.org/10.3390/app14156467">An Improved Target Network Model for Rail Surface Defect Detection</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+{% endblock %}

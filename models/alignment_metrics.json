@@ -1,0 +1,18 @@
+{
+  "train_positive_images": 39,
+  "train_negative_images": 108,
+  "validation": {
+    "positive_images": 7,
+    "negative_images": 15,
+    "flagged_positive_images": 5,
+    "correctly_located": 5,
+    "flagged_negative_images": 4
+  },
+  "test": {
+    "positive_images": 9,
+    "negative_images": 24,
+    "flagged_positive_images": 6,
+    "correctly_located": 5,
+    "flagged_negative_images": 4
+  }
+}

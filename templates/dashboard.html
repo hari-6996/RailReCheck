@@ -41,7 +41,7 @@
     <section class="panel repeatpanel">
       <div class="overviewhead">
         <div>
-          <div class="overline">2007–2013 inspection archive</div>
+          <div class="overline">Demo inspection records</div>
           <h2>Repeat findings to review</h2>
         </div>
         <a href="{{ url_for('records',priority='RED',repeat=1) }}">View all {{ icon('chev', 13) }}</a>
@@ -55,7 +55,7 @@
               <div>
                 <strong>{{ kinds[r.kind] }} <span>· #{{ r.id }}</span>
                 </strong>
-                <small>Line {{ r.line }} · Track {{ r.track }} · MP {{ '%.3f'|format(r.mile) }}</small>
+                <small>{{ r.line|section }} · Track {{ r.track }} · km {{ r.mile|km }}</small>
               </div>
               <span class="matchtag">{{ r.matches }} earlier {{'match' if r.matches==1 else 'matches'}}</span>{{ icon('chev', 15) }}</a>
           {% endfor %}
@@ -73,7 +73,7 @@
       <div class="qcontent">
         <div class="overline">Inspection desk</div>
         <h2>Check a track photo</h2>
-        <p>Open a sample or your own photo to mark possible findings for review.</p>
+        <p>Scan a sample or upload a photo to estimate the condition of the top of the rail.</p>
         <a class="primary" href="{{ url_for('inspect') }}">Open photo review {{ icon('arrow', 16) }}</a>
         <a class="measurelink"
            href="{{ url_for('inspect',mode='measurement') }}">{{ icon('ruler', 16) }} Check a measurement {{ icon('chev', 13) }}</a>
@@ -91,7 +91,7 @@
           <span class="mini">{{ icon("case") }}</span>
           <div>
             <strong>Record {{ l.record }} · {{ l.status }}</strong>
-            <small>Visit {{ l.visit }} · {{ l.created }} UTC</small>
+            <small>Visit {{ l.visit }} · {{ l.created|local_time }}</small>
           </div>
           <span class="rowend">{{ icon('chev', 15) }}</span>
         </a>

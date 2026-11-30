@@ -1,0 +1,13 @@
+{% set finding = result.alignment %}
+<section id="alignment-result" class="alignment-result {{finding.state}}" aria-label="Track alignment result">
+  {% if finding.state == 'flagged' %}
+    <div class="overline">Track alignment · Review needed</div>
+    <h2>Possible rail break or sideways shift</h2>
+    <p>The orange outline marks the suspected spot. Compare how the rail lines up on either side and have the responsible engineer verify the finding.</p>
+  {% elif finding.state == 'inconclusive' %}
+    <h3>Track alignment unclear</h3><p>{{finding.reason}}</p>
+  {% else %}
+    <h3>No clear rail break or shift detected</h3>
+    <p>The detector can miss damage. If you see a gap or offset, send the photo for review.</p>
+  {% endif %}
+</section>
