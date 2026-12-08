@@ -1,0 +1,35 @@
+{% set saved = finding_for_check(check.id) %}
+{% if saved or linked %}
+  <a class="primary wide" href="{{ url_for('plan',key=saved.record_id if saved else linked.record) }}">Open finding {{ saved.record_id if saved else linked.record }} in Plan a visit</a>
+{% else %}
+<details class="save-finding">
+  <summary>＋ Add this scan as a finding</summary>
+  <form method="post" action="{{ url_for('add_photo_finding',key=check.id) }}">
+    <p>{{ 'This archive photo will be saved as a demo example.' if sample else 'This finding will include your photo and scan result.' }}</p>
+    <div class="fieldgrid">
+      <label>Station area<select name="station" required><option value="">Select station</option>
+        {% for code,s in punjab_stations.items() %}<option value="{{ code }}">{{ s.name }} ({{ code }})</option>{% endfor %}</select></label>
+      <label>Track number<input required type="number" min="0" max="999" step="1" name="track" placeholder="e.g. 2"></label>
+      <label>Kilometre marker<input required type="number" min="0" max="100000" step="any" name="km" placeholder="From the track marker"></label>
+      <label>Finding type<select required name="finding_type"><option value="">Select observation</option>
+        {% for code,label in photo_kinds.items() %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></label>
+      <label>Review priority<select name="priority" required><option value="">Select priority</option>
+        <option value="RED">Red · higher priority</option><option value="YEL">Yellow · follow-up</option></select></label>
+    </div>
+    <label>Landmark (optional)<input name="location_note" maxlength="140" placeholder="e.g. platform end, bridge number"></label>
+    <label>Inspection notes (optional)<textarea name="notes" rows="2" maxlength="1200" placeholder="What did you observe?"></textarea></label>
+    {% if not sample %}
+    <details class="support"><summary>Add GPS coordinates (optional)</summary>
+      <p>Use a field log, or use your device location while at the finding. A pin appears only after both coordinates and their source are saved.</p>
+      <button class="outline" type="button" data-device-location>Use my current location</button>
+      <small role="status" data-location-status></small>
+      <div class="fieldgrid"><label>Latitude<input type="number" step="any" min="-90" max="90" name="lat"></label>
+        <label>Longitude<input type="number" step="any" min="-180" max="180" name="lng"></label></div>
+      <label>Coordinate source<input name="coordinate_source" maxlength="140" placeholder="e.g. survey log entry"></label>
+    </details>
+    {% endif %}
+    <input type="hidden" name="token" value="{{ token }}">
+    <button type="submit" class="primary wide">Save to Plan a visit</button>
+  </form>
+</details>
+{% endif %}

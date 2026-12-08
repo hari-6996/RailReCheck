@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Schedule follow-up · Record {{ rid }}{% endblock %}
+{% block content %}
+  <a class="back" href="{{ url_for('visit', key=key, _anchor='calendar-' ~ rid) }}">← Visit {{ key }}</a>
+  <div class="pagehead short">
+    <div><h1>Schedule follow-up</h1><p>Record {{ rid }} · Visit {{ key }}</p></div>
+  </div>
+  <section class="panel pad assign">
+    <h2>Google Calendar reminder</h2>
+    <p>Meeting location<br><strong>{{ place }}</strong></p>
+    {% if message %}<p class="notice" role="alert">{{ message }}</p>{% endif %}
+    {% if ready %}
+      <form method="post">
+        <input type="hidden" name="token" value="{{ token }}">
+        <label>Date and time (India Standard Time)
+          <input type="datetime-local" name="starts" min="{{ earliest }}" required value="{{ value }}">
+        </label>
+        <p class="hint">The visit lasts 30 minutes. Google Calendar will remind you 30 minutes before it starts.</p>
+        <p>Choose your Google account on the next screen. RailReCheck will add this event to your primary calendar.</p>
+        <button class="primary" type="submit">Add to my Google Calendar</button>
+      </form>
+    {% else %}
+      <p>Ask the project owner to connect Google Calendar in the server settings. Setup instructions are in <strong>docs/API_SETUP.md</strong>.</p>
+    {% endif %}
+  </section>
+{% endblock %}

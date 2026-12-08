@@ -1,31 +1,24 @@
 {% if r is defined and area is defined and area %}
 <link rel="stylesheet" href="{{ url_for('static', filename='track_view.css') }}">
-<section class="rr-track panel pad" data-track-view data-record="{{ r.id }}" hidden aria-labelledby="rr-track-title">
-  <div class="rr-track-heading">
-    <div><h2 id="rr-track-title">Where are the findings?</h2>
-      <p>Line {{ r.line }} · Track {{ r.track }} · Within 500 m of record {{ r.id }}</p></div>
-    <span class="rr-count">{{ area|length }} finding{{ '' if area|length == 1 else 's' }}</span>
-  </div>
-  <p id="rr-position-help" class="rr-help">Select a record to see its position and visit details. Left to right follows increasing mileposts.</p>
+<section class="rr-track" data-track-view data-record="{{ r.id }}" hidden aria-label="Interactive track diagram">
+  <p id="rr-position-help" class="rr-help">Select a record to see its distance from the starting finding. The diagram follows the recorded kilometre markers, increasing to the right.</p>
   <div class="rr-map-scroll">
     <div class="rr-map" role="group" aria-label="Findings along the track" aria-describedby="rr-position-help">
       <div class="rr-rail" aria-hidden="true"></div>
       {% for n in area|sort(attribute='id')|sort(attribute='mile') %}
       {% set metres = (n.mile - r.mile) * 1609.344 %}
-      <button type="button" class="rr-pin" data-record="{{ n.id }}" data-metres="{{ metres }}" data-mile="{{ '%.5f'|format(n.mile) }}"
+      <button type="button" class="rr-pin" data-record="{{ n.id }}" data-metres="{{ metres }}" data-km="{{ n.mile|km }}"
         data-defect="{{ kinds.get(n.kind, n.kind) if kinds is defined else n.kind }}" data-priority="{{ n.priority }}"
         data-visit="{{ n.visit or '' }}" data-visit-url="{{ url_for('visit', key=n.visit) if n.visit else '' }}"
-        aria-label="Record {{ n.id }}, {{ n.priority }}, {{ 'selected location' if n.id == r.id else ('%.1f'|format(metres|abs) ~ ' metres ' ~ ('before' if metres < 0 else 'after') if metres else 'at the selected milepost') }}"
+        aria-label="Record {{ n.id }}, {{ n.priority }}, {{ 'selected location' if n.id == r.id else ('%.1f'|format(metres|abs) ~ ' metres ' ~ ('before' if metres < 0 else 'after') if metres else 'at the starting marker') }}"
         aria-pressed="{{ 'true' if n.id == r.id else 'false' }}"><span>#{{ n.id }}</span></button>
       {% endfor %}
     </div>
   </div>
-  <div class="rr-scale" aria-hidden="true"><span>−500 m</span><span>Selected location · 0 m</span><span>+500 m</span></div>
+  <div class="rr-scale" aria-hidden="true"><span>−500 m</span><span>Start · 0 m</span><span>+500 m</span></div>
   <div class="rr-detail" aria-live="polite" aria-atomic="true">
     <div><h3 data-title></h3><p data-location></p></div>
     <div><span data-priority-label></span><p data-membership></p><a data-visit-link hidden>Open saved visit</a></div>
   </div>
-  <div class="rr-actions"><span data-summary></span><button hidden type="button" class="primary" data-assign></button></div>
 </section>
-<script defer src="{{ url_for('static', filename='track_view.js') }}"></script>
 {% endif %}

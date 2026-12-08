@@ -382,7 +382,7 @@ class InspectionWorkflow(unittest.TestCase):
         self.assertIn("Example readings from record 3", example)
         go = self.post("/checks/measurement", **fields).location
         self.assertIn("Higher review priority", self.client.get(go).get_data(as_text=True))
-        self.assertIn("3 of 13 highlights match", self.client.get(response.location).get_data(as_text=True))
+        self.assertIn("4 of 10 highlights match", self.client.get(response.location).get_data(as_text=True))
         self.assertNotIn("Group ", self.client.get("/photos/204/markings").get_data(as_text=True))
         with sqlite3.connect(self.database) as conn:
             self.assertEqual(conn.execute("SELECT count(*) FROM photo_readings").fetchone(), (0,))
@@ -392,7 +392,7 @@ class InspectionWorkflow(unittest.TestCase):
         other = self.post("/checks/photo", sample=176).location
         again = self.post("/checks/photo", sample=133).location
         body = self.client.get(first).get_data(as_text=True)
-        self.assertIn("1 of 5 highlights matches an archive marking", body)
+        self.assertIn("1 of 2 highlights matches an archive marking", body)
         self.assertIn("original marking 2 in the upper left", body)
         self.assertNotIn("Severity unknown", body)
         self.assertIn("The archive marks 1 spot to inspect", self.client.get(other).get_data(as_text=True))

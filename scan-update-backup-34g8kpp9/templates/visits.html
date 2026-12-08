@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Saved visits{% endblock %}
+{% block content %}
+  <div class="pagehead">
+    <div>
+      <div class="kicker">
+        <i>
+        </i>Field work
+      </div>
+      <h1>Saved visits</h1>
+      <p>Track assigned findings, record reviews and keep follow-up work visible.</p>
+    </div>
+    <a class="outline" href="{{ url_for('export') }}">{{ icon("download") }} Export visit report</a>
+  </div>
+  <div class="stats">
+    {% for label,k in [('Assigned','open'),('Follow-up needed','followup'),('Reviewed','reviewed')] %}
+      <a class="stat" href="{{ url_for('visits',status=label) }}">
+        <span>{{ label }}</span>
+        <strong>{{ totals[k] or 0 }}</strong>
+      </a>
+    {% endfor %}
+  </div>
+  <div class="sectiontitle">
+    <h2>{{'Open visits' if status=='open' else status or 'All visits'}}</h2>
+    {% if status %}
+      <a href="{{ url_for('visits') }}">Show all visits</a>
+    {% endif %}
+  </div>
+  {% if items %}
+    <div class="listcard">
+      {% for v in items %}
+        <a class="listrow" href="{{ url_for('visit',key=v.id) }}">
+          <span class="mini">{{ icon("case") }}</span>
+          <div>
+            <strong>Visit {{ v.id }} · {{ v.inspector }}</strong>
+            <small>{{ v.line|section }} · Line {{ v.line }} · Track {{ v.track }}{% if v.anchor_mile is not none %} · km {{ v.anchor_mile|km }}{% endif %} · {{ v.total }} assigned in total</small>
+            <small>Assigned {{ v.created|local_time }}{% if v.landmark %} · Meet at {{ v.landmark }}{% endif %}</small>
+          </div>
+          <div class="rowend">{{ v.reviewed }} reviewed · {{ v.followup }} follow-up {{ icon('chev', 15) }}</div>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="panel center">
+      <span class="featureicon">{{ icon('case', 26) }}</span>
+      <h2>{{'No visits with this status' if status else 'Your visit list is empty'}}</h2>
+      <p class="muted">Choose an inspection record and assign its nearby findings to an inspector.</p>
+      <a class="primary" href="{{ url_for('records') }}">Find an inspection {{ icon("arrow") }}</a>
+    </div>
+  {% endif %}
+{% endblock %}

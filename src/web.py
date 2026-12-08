@@ -22,7 +22,11 @@ from flask import (
 )
 from PIL import Image, ImageOps
 
+from . import punjab_demo
+from .overview import render_overview
 from . import alignment, models, railhead, area_grades, surface_grade
+from .calendar_views import calendar
+from .photo_api import photo_api
 from .grade_desk import desk as grade_desk
 from .photo_review import compare_photo
 from .store import (
@@ -40,14 +44,14 @@ from .store import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-SAMPLES = (204, 176, 133)
+DEFAULT_SAMPLE = 204
+ARCHIVE_EXAMPLES = (23, 110, 134, 142, 176, DEFAULT_SAMPLE, 6507)
 PAGE = 12
 KM_PER_MILE = 1.609344
-DEMO_SECTIONS = {1: "Valley", 2: "Lakeside", 3: "River", 4: "Hill"}
 
 
 def section_name(line):
-    return f"{DEMO_SECTIONS[line]} section" if line in DEMO_SECTIONS else f"Line {line}"
+    return punjab_demo.corridor(line)
 
 
 def marker_description(miles):
@@ -92,13 +96,20 @@ def create_app(config=None):
         SECRET_KEY=os.environ.get("RAILRECHECK_SECRET") or secrets.token_hex(32),
         MAX_CONTENT_LENGTH=10 * 1024 * 1024,
         SESSION_COOKIE_SAMESITE="Lax",
+        RAILRECHECK_API_KEY=os.environ.get("RAILRECHECK_API_KEY", ""),
+        GOOGLE_CLIENT_ID=os.environ.get("GOOGLE_CLIENT_ID", ""),
+        GOOGLE_CLIENT_SECRET=os.environ.get("GOOGLE_CLIENT_SECRET", ""),
+        GOOGLE_CALENDAR_REDIRECT_URI=os.environ.get("GOOGLE_CALENDAR_REDIRECT_URI", ""),
     )
     if config:
         app.config.update(config)
+    punjab_demo.register(app)
     app.register_blueprint(grade_desk)
+    app.register_blueprint(calendar)
     app.teardown_appcontext(close)
     with app.app_context():
         db().executescript((ROOT / "data/visit_locations.sql").read_text())
+        db().executescript((ROOT / "data/calendar.sql").read_text())
     app.jinja_env.filters["local_time"] = local_time
     app.jinja_env.filters["km"] = lambda miles: f"{miles * KM_PER_MILE:.3f}"
     app.jinja_env.filters["section"] = section_name
@@ -107,6 +118,8 @@ def create_app(config=None):
 
     @app.before_request
     def protect_forms():
+        if request.endpoint == "photo_api.inspect_photo":
+            return  # This endpoint authenticates with a bearer key before reading the upload.
         if "token" not in session:
             session["token"] = secrets.token_urlsafe(24)
         if request.method == "POST" and not secrets.compare_digest(
@@ -117,7 +130,8 @@ def create_app(config=None):
     @app.context_processor
     def context():
         return dict(
-            kinds=KINDS,
+            measurement_kinds=KINDS,
+            kinds={**KINDS, **punjab_demo.photo_findings.PHOTO_KINDS},
             statuses=STATUSES,
             token=session.get("token"),
             demo_now=datetime.now(timezone.utc),
@@ -225,6 +239,8 @@ def create_app(config=None):
                     surface=surface_grade.evaluate(directory, data),
                     alignment=alignment.evaluate(directory, data))
 
+    app.register_blueprint(photo_api(scan))
+
     def box_for(result, area):
         if not 0 <= area <= len(result["boxes"]):
             abort(404, "Select one of this photo’s numbered areas.")
@@ -285,29 +301,7 @@ def create_app(config=None):
 
     @app.get("/")
     def dashboard():
-        repeats = one(f"""SELECT count(*) n FROM inspections i WHERE i.priority='RED'
-                        AND EXISTS(SELECT 1 FROM inspections h WHERE {repeat_condition()})
-                        AND NOT EXISTS(SELECT 1 FROM tasks t WHERE t.record=i.id)""")[
-            "n"
-        ]
-        open_visits = one(
-            "SELECT COUNT(DISTINCT visit) n FROM tasks WHERE status!='Reviewed'"
-        )["n"]
-        followups = one("SELECT COUNT(*) n FROM tasks WHERE status='Follow-up needed'")[
-            "n"
-        ]
-        last = rows("""SELECT r.*,t.visit FROM reviews r JOIN tasks t ON t.record=r.record
-                     ORDER BY r.id DESC LIMIT 3""")
-        return render_template(
-            "dashboard.html",
-            nav="dashboard",
-            hero_photo=SAMPLES[0],
-            repeats=repeats,
-            open_visits=open_visits,
-            followups=followups,
-            queue=repeat_queue(),
-            last=last,
-        )
+        return render_overview()
 
     @app.get("/inspect")
     def inspect():
@@ -366,7 +360,7 @@ def create_app(config=None):
             reading = latest_reading(source_field["id"])
         elif mode == "measurement" and request.args.get("example") == "1":
             example = record(3)
-        sample = request.args.get("sample", SAMPLES[0], type=int)
+        sample = request.args.get("sample", DEFAULT_SAMPLE, type=int)
         sample = check["source_photo"] if check and check["kind"] == "photo" else sample
         if not check or check["kind"] != "photo" or check["source_photo"] is not None:
             one("SELECT id FROM photos WHERE id=?", (sample,)) or abort(404)
@@ -379,7 +373,7 @@ def create_app(config=None):
             nav="inspect",
             mode=mode,
             sample=sample,
-            samples=SAMPLES,
+            archive_examples=ARCHIVE_EXAMPLES,
             result=result,
             check=check,
             recent=recent,
@@ -627,6 +621,16 @@ def create_app(config=None):
             "priority": request.args.get("priority", ""),
         }
         where, params = [], []
+        group = request.args.get("group", "all")
+        if group not in ("all", "photo", "archive"):
+            abort(400, "Choose a finding group.")
+        if group != "all":
+            predicate = "EXISTS" if group == "photo" else "NOT EXISTS"
+            where.append(predicate + " (SELECT 1 FROM photo_findings f WHERE f.record_id=i.id)")
+        station_clause, station_params = punjab_demo.station_filter()
+        if station_clause:
+            where.append(station_clause)
+            params.extend(station_params)
         if q:
             where.append("i.id=?")
             params.append(q)
@@ -655,12 +659,25 @@ def create_app(config=None):
                 "NOT EXISTS(SELECT 1 FROM tasks assigned WHERE assigned.record=i.id)"
             )
         clause = " WHERE " + " AND ".join(where) if where else ""
-        total = one("SELECT COUNT(*) n FROM inspections i" + clause, params)["n"]
+        assignment = request.args.get("assignment", "all")
+        if assignment not in ("all", "open", "assigned"):
+            abort(400, "Choose a valid assignment status.")
+        scope = " FROM inspections i LEFT JOIN tasks t ON t.record=i.id"
+        counts = one("SELECT COUNT(*) AS total, COUNT(t.record) AS assigned" + scope + clause, params)
+        totals = {"all": counts["total"], "assigned": counts["assigned"],
+                  "open": counts["total"] - counts["assigned"]}
+        if assignment != "all":
+            clause += (" AND " if where else " WHERE ") + (
+                "t.record IS NULL" if assignment == "open" else "t.record IS NOT NULL"
+            )
+        total = totals[assignment]
         pages = max(1, math.ceil(total / PAGE))
         page = min(pages, max(1, request.args.get("page", 1, type=int)))
-        order = "i.inspected DESC,i.id" if repeat else "i.id"
+        order = ("i.inspected DESC,i.id" if repeat else
+                 "(t.record IS NOT NULL), (f.record_id IS NULL), (i.priority!='RED'), f.record_id DESC, i.id")
         items = rows(
-            "SELECT i.*, t.visit FROM inspections i LEFT JOIN tasks t ON t.record=i.id"
+            "SELECT i.*, t.visit, f.archive_example FROM inspections i LEFT JOIN tasks t ON t.record=i.id "
+            "LEFT JOIN photo_findings f ON f.record_id=i.id"
             + clause
             + " ORDER BY "
             + order
@@ -670,7 +687,10 @@ def create_app(config=None):
         return render_template(
             "records.html",
             nav="plan",
+            assignment=assignment,
+            totals=totals,
             items=items,
+            group=group,
             total=total,
             page=page,
             pages=pages,
@@ -684,12 +704,22 @@ def create_app(config=None):
 
     @app.get("/records/example")
     def available_example():
+        station_clause, params = punjab_demo.station_filter()
+        scope = " AND " + station_clause if station_clause else ""
+        group = request.args.get("group", "all")
+        if group not in ("all", "photo", "archive"):
+            abort(400, "Choose a finding group.")
+        if group != "all":
+            scope += (" AND EXISTS" if group == "photo" else " AND NOT EXISTS") + " (SELECT 1 FROM photo_findings f WHERE f.record_id=i.id)"
         selected = one(
-            """SELECT i.id FROM inspections i
-               WHERE NOT EXISTS (SELECT 1 FROM tasks t WHERE t.record=i.id)
-               ORDER BY (i.id=4) DESC,i.id LIMIT 1"""
+            "SELECT i.id FROM inspections i WHERE NOT EXISTS "
+            "(SELECT 1 FROM tasks t WHERE t.record=i.id)" + scope
+            + " ORDER BY (i.id=4) DESC,i.id LIMIT 1", params
         )
         if selected is None:
+            if station_clause or group != "all":
+                flash("No unassigned findings in this selection.")
+                return redirect(url_for("records", station=request.args.get("station"),group=group))
             flash(
                 "All example records have a visit. Open a saved visit to review its findings."
             )
@@ -929,7 +959,7 @@ def create_app(config=None):
                 item["inspector"],
                 item["record_id"],
                 section_name(item["line"]),
-                item["line"],
+                "" if item["line"] in punjab_demo.FIELD_STATIONS else item["line"],
                 item["track"],
                 f"{item['mile'] * KM_PER_MILE:.3f}",
                 item["mile"],

@@ -1,0 +1,7 @@
+<dialog id="record-finder" class="rail-dialog" aria-labelledby="finder-title">
+  <div class="dialog-bar"><h2 id="finder-title">Find a record</h2><button type="button" class="outline" data-close>Close</button></div>
+  <form action="{{ url_for('records',_anchor='locations') }}" class="find-record-form">
+    <label for="finder-number">Record number</label>
+    <div><input id="finder-number" name="q" inputmode="numeric" pattern="[0-9]+" required placeholder="e.g. 4"><button class="primary">Find record</button></div>
+  </form>
+</dialog>

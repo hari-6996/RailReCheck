@@ -1,0 +1,32 @@
+{% set unflagged = no_automatic_flag(result, reading) %}
+<section class="scan-summary" aria-label="Scan summary">
+  <div class="flag-summary flag-{{flag|lower or ('unflagged' if unflagged else 'review')}}">
+    <small>Suggested review flag</small>
+    <h2>{{ 'Red · higher priority' if flag=='RED' else 'Yellow · follow-up' if flag=='YEL' else 'No automatic flag' if unflagged else 'Review scan' }}</h2>
+    <p>{{flag_reason}}</p>
+    {% if unflagged and comparison and comparison.missed %}<p><a href="{{url_for('markings',key=sample,check=check.id)}}">View {{ comparison.missed|length }} original archive marking{{ '' if comparison.missed|length==1 else 's' }} missed by the scan</a></p>{% endif %}
+    {% if result.surface.state=='graded' %}<small>Surface grade {{ result.surface.grade }}/7 · {{ result.surface.description }}</small>{% endif %}
+  </div>
+  {% set sizes = box_sizes(result.boxes,estimate.width,estimate.height) %}
+  <h3>Image measurements</h3>
+  <p>Scanned photo · {{estimate.width}} × {{estimate.height}} px</p>
+  {% if sizes %}
+    <p>{{sizes|length}} marked {{'area' if sizes|length==1 else 'areas'}}. Each size is the width and height of the numbered detection box.</p>
+    <div class="box-table"><table><thead><tr><th>Area</th><th>Width × height</th><th>Position</th></tr></thead>
+    <tbody>{% for w,h in sizes %}<tr><th>#{{loop.index}}</th><td>{{w}} × {{h}} px</td><td>{{result.boxes[loop.index0]|area_position}}</td></tr>{% endfor %}</tbody></table></div>
+    <details class="support" data-scale-tool><summary>Estimate box size in millimetres</summary>
+      <p>Use a straight-on photo with a ruler beside the feature on the same flat surface. Enter a known length, then click its two endpoints in the photo below.</p>
+      <label>Reference length (mm)<input type="number" min="0.001" step="any" data-length></label>
+      <div class="scale-photo"><img data-scale-photo src="{{ url_for('photo_file',key=sample) if sample else url_for('check_image',key=check.id) }}" alt="Select the two endpoints of a known reference">
+      <svg aria-hidden="true" viewBox="0 0 1 1" preserveAspectRatio="none"><line stroke="#ffda49" stroke-width="3" vector-effect="non-scaling-stroke" visibility="hidden"/></svg></div>
+      <p class="hint">Alternatively, enter the measured reference length in pixels.</p>
+      <label>Reference length (px)<input type="number" min="0.001" step="any" data-ref-px></label>
+      <p role="status" data-scale-status></p><ul data-converted></ul>
+      <script type="application/json" data-size-values>{{ sizes|tojson }}</script>
+    </details>
+  {% else %}
+    <p>No numbered detection boxes to measure in this photo.</p>
+  {% endif %}
+  {% if result.alignment.state=='flagged' %}<p>The orange outline shows where to inspect. It does not measure the rail gap.</p>{% endif %}
+</section>
+<script defer src="{{url_for('static', filename='scan_scale.js')}}"></script>

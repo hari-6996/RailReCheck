@@ -1,0 +1,41 @@
+{% set saved = finding_for_check(check.id) %}
+{% if saved or linked %}
+  <a class="primary wide" href="{{ url_for('plan',key=saved.record_id if saved else linked.record) }}">Open finding {{ saved.record_id if saved else linked.record }} in Plan a visit</a>
+{% else %}
+<section class="save-finding">
+  <h3>Save or assign this finding</h3>
+  <form method="post" action="{{ url_for('add_photo_finding',key=check.id) }}">
+    <p>{{ 'This archive photo will be saved as a demo example.' if sample else 'This finding will include your photo and scan result.' }}</p>
+    <div class="fieldgrid">
+      <label>Station area<select name="station" required><option value="">Select station</option>
+        {% for code,s in punjab_stations.items() %}<option value="{{ code }}">{{ s.name }} ({{ code }})</option>{% endfor %}</select></label>
+      <label>Track number<input required type="number" min="0" max="999" step="1" name="track" placeholder="e.g. 2"></label>
+      <label>Kilometre marker<input required type="number" min="0" max="100000" step="any" name="km" placeholder="From the track marker"></label>
+      <label>Assign to engineer<select name="engineer_id"><option value="">Leave unassigned</option>
+        {% for e in scan_engineers() %}<option value="{{ e.id }}">{{ e.name }} · {{ e.open_visits }} open</option>{% endfor %}
+      </select></label>
+    </div>
+    <details class="support" {{ 'open' if not flag }}><summary>{{ 'Change suggested flag or type' if flag else 'Choose a flag to save a finding' }}</summary>
+      <label>Review flag<select name="priority" required><option value="" {{ 'selected' if not flag }}>Select after review</option>
+        <option value="RED" {{ 'selected' if flag=='RED' }}>Red · higher priority</option><option value="YEL" {{ 'selected' if flag=='YEL' }}>Yellow · follow-up</option></select></label>
+      <label>Finding type<select name="finding_type" required>{% for code,label in photo_kinds.items() %}<option value="{{code}}" {{ 'selected' if code==finding_type }}>{{label}}</option>{% endfor %}</select></label>
+    </details>
+    <details class="support"><summary>Landmark and inspection notes (optional)</summary>
+    <label>Landmark (optional)<input name="location_note" maxlength="140" placeholder="e.g. platform end, bridge number"></label>
+    <label>Inspection notes (optional)<textarea name="notes" rows="2" maxlength="1200" placeholder="What did you observe?"></textarea></label>
+    </details>
+    {% if not sample %}
+    <details class="support"><summary>Add GPS coordinates (optional)</summary>
+      <p>Use a field log, or use your device location while at the finding. Saved coordinates stay with the finding.</p>
+      <button class="outline" type="button" data-device-location>Use my current location</button>
+      <small role="status" data-location-status></small>
+      <div class="fieldgrid"><label>Latitude<input type="number" step="any" min="-90" max="90" name="lat"></label>
+        <label>Longitude<input type="number" step="any" min="-180" max="180" name="lng"></label></div>
+      <label>Coordinate source<input name="coordinate_source" maxlength="140" placeholder="e.g. survey log entry"></label>
+    </details>
+    {% endif %}
+    <input type="hidden" name="token" value="{{ token }}">
+    <button type="submit" class="primary wide">Save finding</button>
+  </form>
+</section>
+{% endif %}

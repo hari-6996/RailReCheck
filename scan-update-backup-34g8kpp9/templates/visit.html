@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from 'shared.html' import badge %}
+{% from 'location_guide.html' import address,photos %}
+{% block title %}Visit {{ v.id }}{% endblock %}
+{% block content %}
+  <a class="back" href="{{ url_for('visits') }}">← Saved visits</a>
+  <div class="pagehead short">
+    <div>
+      <div class="kicker">
+        <i>
+        </i>Assigned visit
+      </div>
+      <h1>Visit {{ v.id }}</h1>
+      <p>Assigned to {{ v.inspector }} · {{ tasks|length }} finding{{'' if tasks|length==1 else 's'}} · Assigned {{ v.created|local_time }}</p>
+    </div>
+  </div>
+  {% if v.anchor_record %}
+    <section class="panel pad destination">
+      <h2>Where to meet</h2>
+      <p><strong>{{ v.landmark or 'No meeting point entered' }}</strong></p>
+      {{ address(v) }}
+      <p>The starting point is {{ v.mile|marker_description }}.</p>
+      <a href="{{ url_for('plan',key=v.anchor_record) }}">Open the track guide for record {{ v.anchor_record }}</a>
+    </section>
+  {% endif %}
+  <div class="taskgrid">
+    {% for r in tasks %}
+      <section class="panel pad task">
+        <div class="fieldline">
+          <a href="{{ url_for('plan',key=r.id) }}">Record {{ r.id }} ↗</a>{{ badge(r.priority) }}
+        </div>
+        <h2>{{ kinds[r.kind] }}</h2>
+        <p class="muted">{{ r.line|section }} · Line {{ r.line }} · Track {{ r.track }} · km {{ r.mile|km }}</p>
+        <form method="post" action="{{ url_for('review',key=v.id,rid=r.id) }}">
+          <input type="hidden" name="token" value="{{ token }}">
+          <input type="hidden" name="version" value="{{ r.version }}">
+          <label>
+            Finding status<select name="status">
+            {% for s in statuses %}
+              <option {{'selected' if s==r.status}}>{{ s }}</option>
+            {% endfor %}
+            </select>
+          </label>
+          <label>
+            Inspection note<textarea name="note"
+                                     rows="3"
+                                     maxlength="1200"
+                                     placeholder="Record what you observed">{{r.note}}</textarea>
+          </label>
+          <button class="outline">Save record {{ r.id }}</button>
+        </form>
+        {% if r.status == 'Follow-up needed' %}
+          <div class="buttonrow" id="calendar-{{ r.id }}">
+            <a class="outline" href="{{ url_for('calendar.schedule', key=v.id, rid=r.id) }}">Schedule follow-up</a>
+          </div>
+        {% endif %}
+        <div class="visit-evidence" id="field-{{ r.id }}">
+          <h3>Record photos</h3>{{ photos(r,evidence.get(r.id,[]),references.get(r.id,[])) }}
+          <a class="ref-link" href="{{ url_for('photos',record=r.id) }}">Review archive references</a>
+          <form method="post"
+                enctype="multipart/form-data"
+                action="{{ url_for('attach_photo',key=v.id,rid=r.id) }}"
+                data-busy="Saving photo…">
+            <input type="hidden" name="token" value="{{ token }}">
+            <label>
+              Field evidence from this record<input type="file"
+                                                     name="image"
+                                                     required
+                                                     accept="image/jpeg,image/png,image/webp">
+            </label>
+            <button class="outline" type="submit">Save and check photo</button>
+          </form>
+        </div>
+      </section>
+    {% endfor %}
+  </div>
+  <div class="sectiontitle">
+    <h2>{{ icon("clock") }} Review history</h2>
+  </div>
+  {% if log %}
+    <div class="listcard">
+      {% for e in log %}
+        <div class="listrow">
+          <div>
+            <strong>Record {{ e.record }} · {{ e.status }}</strong>
+            <small>{{ e.created|local_time }}</small>
+            {% if e.note %}
+              <p class="savednote">{{ e.note }}</p>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="emptyline">Saved status changes and notes will appear here.</div>
+  {% endif %}
+{% endblock %}

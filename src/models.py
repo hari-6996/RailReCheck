@@ -62,6 +62,16 @@ def photo_model(path):
 
 
 def detect(path, data, threshold=None):
+    settings = json.loads((path.parent / "photo_metrics.json").read_text())
+    if settings.get("refinement_model"):
+        from .photo_refinement import load_refiner, proposals, refine
+        bundle = load_refiner(path.parent / settings["refinement_model"])
+        boxes, groups, features = proposals(path, data, settings["size"])
+        return refine(bundle, boxes, groups, features, threshold)
+    return detect_base(path, data, threshold)
+
+
+def detect_base(path, data, threshold=None):
     """Run a square letterboxed YOLOv8 ONNX model and undo padding before display."""
     import cv2
     import numpy as np

@@ -1,0 +1,6 @@
+<div class="record-gallery"><a href="{{ url_for('inspect',check=scan_finding.check_id) }}">
+  <img loading="lazy" src="{{ url_for('photo_file',key=scan_finding.photo_id) if scan_finding.archive_example else url_for('check_image',key=scan_finding.check_id) }}" alt="Photo for finding {{ r.id }}">
+  <span>{{ 'Archive photo example' if scan_finding.archive_example else 'Field photo' }} · Open scan {{ scan_finding.check_id }}</span>
+</a></div>
+{% if scan_finding.location_note %}<p><strong>Landmark</strong> · {{ scan_finding.location_note }}</p>{% endif %}
+{% if scan_finding.notes %}<p><strong>Inspection note</strong> · {{ scan_finding.notes }}</p>{% endif %}

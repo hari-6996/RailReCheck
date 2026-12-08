@@ -1,0 +1,17 @@
+<link rel="stylesheet" href="{{ url_for('static',filename='punjab/leaflet/leaflet.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='scan_workflow.css') }}">
+<section class="panel pad field-map" data-basemap="{{ url_for('static',filename='punjab/basemap.geojson') }}" aria-label="Findings map">
+  <div class="fieldline"><h2>Findings map</h2><span>{{ map_points|length }} with coordinates</span></div>
+  <p>Hollow circles show stations. Filled circles show findings with recorded coordinates.</p>
+  <div class="scan-map" aria-label="Map of stations and recorded findings"></div>
+  {% if not map_points %}<p class="hint">No findings in this selection have field coordinates. You can still open their track positions below.</p>{% endif %}
+  <small>Map outline: Natural Earth · Station locations: DataMeet</small>
+  <script type="application/json" data-stations>[
+    {% for code,s in punjab_stations.items() if not station_code or station_code==code %}{{ [s.name,s.lat,s.lng,url_for('records',station=code,group=group)]|tojson }}{{ ',' if not loop.last }}{% endfor %}
+  ]</script>
+  <script type="application/json" data-gps>[
+    {% for p in map_points %}{{ [p.id,p.lat,p.lng,url_for('plan',key=p.id),p.priority]|tojson }}{{ ',' if not loop.last }}{% endfor %}
+  ]</script>
+</section>
+<script defer src="{{ url_for('static',filename='punjab/leaflet/leaflet.js') }}"></script>
+<script defer src="{{ url_for('static',filename='findings_map.js') }}"></script>

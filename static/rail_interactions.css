@@ -1,0 +1,29 @@
+.skip-content { position:absolute; z-index:2000; left:1rem; top:0; transform:translateY(-150%); background:#142f51; color:white; padding:.6rem 1rem; border-radius:6px; }
+.skip-content:focus { transform:translateY(0); }
+.top .record-finder { display:inline-flex; align-items:center; gap:.4rem; margin-left:auto; white-space:nowrap; color:#204d7b; font-size:.86rem; }
+.top .aboutlink { margin-left:0; }
+.rail-dialog { border:1px solid #becddd; border-radius:14px; padding:0; background:#fffcf4; color:#142b48; width:min(92vw,420px); box-shadow:0 14px 70px #142b4833; }
+.rail-dialog::backdrop { background:#101e32a6; }
+.dialog-bar { display:flex; align-items:center; justify-content:space-between; gap:.65rem; padding:.85rem 1rem; border-bottom:1px solid #d6dfe6; }
+.dialog-bar h2 { font-size:1.15rem; margin:0; overflow-wrap:anywhere; }
+.dialog-bar > div, .find-record-form > div, .photo-tools { display:flex; align-items:center; gap:.5rem; }
+.dialog-bar .outline { white-space:nowrap; }
+.find-record-form { padding:1rem; }
+.find-record-form input { flex:1; min-width:0; margin:0; }
+.find-record-form > div { margin-top:.4rem; }
+.photo-expand { border:1px solid #96aec6; border-radius:6px; padding:.3rem .6rem; background:transparent; color:white; font-size:.78rem; }
+.photo-expand:hover { background:#304e72; }
+.large-photo { width:min(95vw,1100px); }
+.large-stage { height:min(73vh,800px); overflow:auto; background:#122437; }
+.large-stage .frame { display:block; margin:0 auto; max-width:none; max-height:none; height:auto; }
+.large-stage .frame img, .large-stage .frame:has(.boxes)>img { display:block; width:100%; max-width:none; height:auto; max-height:none; }
+:where(button,a,summary):focus-visible { outline-offset:2px; }
+@media (min-width:721px) and (max-width:1120px) {
+  .mast .top { flex-wrap:wrap; gap:.45rem 1rem; padding-block:.55rem; }
+}
+@media (max-width:720px) {
+  .mast .top .record-finder { padding:.45rem; font-size:.78rem; }
+  .mast .top .aboutlink { margin-left:.25rem; }
+  .dialog-bar { flex-wrap:wrap; }
+  .photo-tools { gap:.25rem; }
+}

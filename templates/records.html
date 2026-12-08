@@ -1,52 +1,68 @@
 {% extends "base.html" %}
-{% from "shared.html" import badge,pager %}
+{% from "shared.html" import badge, pager %}
 {% block title %}Plan a visit{% endblock %}
 {% block content %}
-  <div class="pagehead">
-    <div><div class="kicker"><i></i>Visit planning</div>
-      <h1>Choose a visit location</h1>
-      <p>Choose where the team will go. The next page shows a starting point, nearby findings and an engineer ready to take the visit.</p>
-    </div>
-    <a class="outline" href="{{ url_for('available_example') }}">Try an available location {{ icon('arrow',16) }}</a>
-  </div>
-  <section class="panel pad location-search">
-    <div class="fieldline"><h2>Find a location</h2><span class="hint">Demo session · {{ demo_now|local_time }}</span></div>
-    <p class="muted">Start with a section, then narrow down by track or kilometre marker. To see a worked example, choose “Try an available location”.</p>
-    <form>
-      <div class="location-fields">
-        <label>Section<select name="line" aria-label="Section"><option value="">All sections</option>
-          {% for l in lines %}<option value="{{ l.line }}" {{ 'selected' if filters.line==l.line|string }}>{{ l.line|section }} · Line {{ l.line }}</option>{% endfor %}
-        </select></label>
-        <label>Track<select name="track" aria-label="Track"><option value="">All tracks</option>
-          {% for t in tracks %}<option value="{{ t.track }}" {{ 'selected' if filters.track==t.track|string }}>Track {{ t.track }}</option>{% endfor %}
-        </select></label>
-        <label>Near km marker <span class="unitnote">(within 500 m)</span><input type="number" name="marker" min="0" step="any" placeholder="e.g. 377.221" value="{{ marker }}"></label>
-        <label>Record number <span class="unitnote">(optional)</span><input type="search" name="q" inputmode="numeric" pattern="[0-9]*" placeholder="e.g. 4" value="{{ q }}"></label>
+<link rel="stylesheet" href="{{ url_for('static', filename='visit_planner.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='planner_board.css') }}">
+{% set station_code = request.args.get('station','')|trim|upper %}
+{% set station = punjab_stations.get(station_code) %}
+{% set params = dict(group=group, station=station_code or none, assignment=assignment, q=q or none, marker=marker or none, repeat=1 if repeat else none, **filters) %}
+{% set applied = q or marker or repeat or filters.line or filters.track or filters.kind or filters.priority %}
+{% macro board_url() -%}{{ url_for('records', _anchor='locations', **dict(params, **kwargs)) }}{%- endmacro %}
+<div class="visit-planner planner-board">
+  <header class="board-header"><div><h1>Plan a visit</h1><p>Choose a finding to review nearby records and send an engineer.</p></div>
+    <a class="outline" href="{{ url_for('visits') }}">{{ icon('case',16) }} Saved visits</a>
+  </header>
+  <div class="board-layout">
+    {% include 'findings_map.html' %}
+    <section class="board-work" id="locations" aria-labelledby="queue-title">
+      <header class="queue-header"><div><span class="queue-scope">{{ icon('pin',15) }} {{ station.name if station else 'All stations' }}</span><h2 id="queue-title">Finding queue</h2></div>
+        <a class="board-scan" href="{{ url_for('inspect') }}">{{ icon('scan',16) }} Scan a photo</a></header>
+      <nav class="board-counts" aria-label="Filter by assignment">
+        {% for code,label in [('all','All findings'),('open','To assign'),('assigned','Assigned')] %}
+        <a href="{{ board_url(assignment=code) }}" {% if assignment==code %}aria-current="page"{% endif %}><span>{{ label }}</span><strong>{{ totals[code]|number }}</strong></a>
+        {% endfor %}
+      </nav>
+      <div class="queue-panel">
+        <nav class="board-sources" aria-label="Finding source">{% for code,label in [('all','All sources'),('photo','Photo findings'),('archive','Archive records')] %}
+          <a href="{{ board_url(group=code) }}" {% if group==code %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}</nav>
+        <form class="board-filters" action="{{ url_for('records',_anchor='locations') }}">
+          <input type="hidden" name="group" value="{{ group }}"><input type="hidden" name="assignment" value="{{ assignment }}">
+          {% if station %}<input type="hidden" name="station" value="{{ station.code }}">{% endif %}
+          <div class="board-tools">
+            <label>Record number<input name="q" inputmode="numeric" pattern="[0-9]+" placeholder="e.g. 4" value="{{ q }}"></label>
+            <label>Review flag<select name="priority"><option value="">Both flags</option>{% for code in ['RED','YEL'] %}<option value="{{ code }}" {{ 'selected' if filters.priority==code }}>{{ code|display_priority }}</option>{% endfor %}</select></label>
+            <button class="primary" type="submit">Apply filters</button>
+          </div>
+          <details class="board-more" {{ 'open' if marker or repeat or filters.line or filters.track or filters.kind }}><summary>More filters</summary>
+            <div class="board-extra">
+              <label>Track section<select name="line"><option value="">All sections</option>{% for l in lines %}<option value="{{ l.line }}" {{ 'selected' if filters.line==l.line|string }}>{{ l.line|section }}{% if not is_photo_section(l.line) %} · Line {{ l.line }}{% elif l.line>=200 %} · Archive photo examples{% endif %}</option>{% endfor %}</select></label>
+              <label>Track number<select name="track"><option value="">All tracks</option>{% for t in tracks %}<option value="{{ t.track }}" {{ 'selected' if filters.track==t.track|string }}>{{ t.track }}</option>{% endfor %}</select></label>
+              <label>Within 500 m of km<input type="number" name="marker" min="0" step="any" placeholder="e.g. 377.221" value="{{ marker }}"></label>
+              <label>Finding type<select name="kind"><option value="">All types</option>{% for k,v in kinds.items() %}<option value="{{ k }}" {{ 'selected' if filters.kind==k }}>{{ v }}</option>{% endfor %}</select></label>
+            </div>
+            <label class="board-check"><input type="checkbox" value="1" name="repeat" {{ 'checked' if repeat }}> Unassigned with an earlier match</label>
+          </details>
+        </form>
+        <div class="queue-caption"><strong>{{ total|number }} matching finding{{ '' if total==1 else 's' }}</strong>{% if applied %}<a href="{{ url_for('records',station=station_code or none,group=group,assignment=assignment,_anchor='locations') }}">Clear filters</a>{% endif %}</div>
+        {% if items %}
+        <ul class="board-rows">{% for r in items %}
+          {% set place = demo_station(r.line,r.mile) %}
+          {% set detail = url_for('plan',key=r.id,page=page,**params) %}
+          <li>
+            <div class="board-finding"><small>#{{ r.id }} · {{ 'Archive record' if r.archive_example is none else ('Archive photo' if r.archive_example else 'Field photo') }}</small>
+              <a href="{{ detail }}">{{ kinds[r.kind] }}</a>
+              <span>{{ place.name if place else 'Ungrouped' }} · Track {{ r.track }} · km {{ r.mile|km }}</span></div>
+            <div class="board-state">{{ badge(r.priority) }}
+              {% if r.visit %}<a href="{{ url_for('visit',key=r.visit) }}">Visit {{ r.visit }}</a>{% else %}<small>Unassigned</small>{% endif %}</div>
+            <a class="board-open" href="{{ detail }}" aria-label="{{ 'View plan' if r.visit else 'Plan visit' }} for finding {{ r.id }}">{{ 'View plan' if r.visit else 'Plan visit' }} {{ icon('arrow',15) }}</a>
+          </li>
+        {% endfor %}</ul>
+        {% else %}<div class="board-empty"><h3>No findings in this selection</h3><p>Choose another station or broaden the filters.</p><a class="outline" href="{{ url_for('records',station=station_code or none,_anchor='locations') if applied or assignment!='all' or group!='all' else url_for('records',_anchor='locations') }}">Show {{ 'station' if station and (applied or assignment!='all' or group!='all') else 'all' }} findings</a></div>{% endif %}
+        {{ pager('records',page,pages,dict(params,_anchor='locations')) }}
       </div>
-      <details class="advanced-filters" {% if repeat or filters.kind or filters.priority %}open{% endif %}>
-        <summary>Filter by finding or priority</summary>
-        <div class="location-fields">
-          <label>Defect type<select name="kind"><option value="">All types</option>{% for k,v in kinds.items() %}<option value="{{ k }}" {{ 'selected' if filters.kind==k }}>{{ v }}</option>{% endfor %}</select></label>
-          <label>Priority<select name="priority"><option value="">All priorities</option>{% for k in ['RED','YEL'] %}<option value="{{ k }}" {{ 'selected' if filters.priority==k }}>{{ k|display_priority }}</option>{% endfor %}</select></label>
-          <label class="repeat-toggle"><input type="checkbox" value="1" name="repeat" {{ 'checked' if repeat }}>Unassigned with earlier match</label>
-        </div>
-      </details>
-      <button class="primary" type="submit">Find locations {{ icon('arrow',15) }}</button>
-    </form>
-  </section>
-  <div class="sectiontitle"><h2>{{ total|number }} matching records</h2>
-    {% if q or marker or repeat or filters.line or filters.track or filters.kind or filters.priority %}<a href="{{ url_for('records') }}">Clear filters</a>{% endif %}
+    </section>
   </div>
-  {% if items %}
-    <div class="tablewrap"><table>
-      <thead><tr><th>Location</th><th>Finding</th><th>Priority</th><th>Visit status</th><th>Action</th></tr></thead>
-      <tbody>{% for r in items %}<tr>
-        <td><strong>{{ r.line|section }} · Track {{ r.track }}</strong><small>Line {{ r.line }} · Start at km {{ r.mile|km }}</small></td>
-        <td>{{ kinds[r.kind] }}<small>Record {{ r.id }}</small></td><td>{{ badge(r.priority) }}</td>
-        <td>{% if r.visit %}<a href="{{ url_for('visit',key=r.visit) }}">Visit {{ r.visit }}</a>{% else %}Available{% endif %}</td>
-        <td><a class="outline row-action" href="{{ url_for('plan',key=r.id) }}" aria-label="Review location for record {{ r.id }}">Review location {{ icon('arrow',14) }}</a></td>
-      </tr>{% endfor %}</tbody>
-    </table></div>
-  {% else %}<div class="emptyline">No matching locations. Try another marker or clear the filters.</div>{% endif %}
-  {{ pager('records',page,pages,dict(q=q,marker=marker,repeat=1 if repeat else 0,**filters)) }}
+</div>
 {% endblock %}

@@ -1,0 +1,19 @@
+<link rel="stylesheet" href="{{ url_for('static',filename='punjab/leaflet/leaflet.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='scan_workflow.css') }}">
+{% set keep = dict(request.args) %}{% set _ = keep.pop('station', none) %}{% set _ = keep.pop('page', none) %}
+<section class="station-view panel" data-basemap="{{ url_for('static',filename='punjab/basemap.geojson') }}" aria-labelledby="station-title" id="station-view">
+  <div class="station-directory">
+    <h2 id="station-title">Punjab stations</h2>
+    <p>Select a station to see its findings. Archive records use demo station groups.</p>
+    <nav aria-label="Station directory">
+      <a class="station-all" href="{{url_for('records',_anchor='station-view',**keep)}}" {{'aria-current=page' if not station_code}}>All stations</a>
+      {% for code,s in punjab_stations.items() %}<a href="{{url_for('records',station=code,_anchor='station-view',**keep)}}" {{'aria-current=page' if code==station_code}}><span>{{s.name}}</span><small>{{code}}</small></a>{% endfor %}
+    </nav>
+  </div>
+  <div class="station-geo"><div class="station-canvas" aria-label="Punjab station map"></div><small>Punjab outline · Natural Earth &nbsp; | &nbsp; Stations · DataMeet</small></div>
+  <script type="application/json" data-stations>[
+    {% for code,s in punjab_stations.items() %}{{ [code,s.name,s.lat,s.lng,url_for('records',station=code,_anchor='station-view',**keep),code==station_code]|tojson }}{{ ',' if not loop.last }}{% endfor %}
+  ]</script>
+</section>
+<script defer src="{{ url_for('static',filename='punjab/leaflet/leaflet.js') }}"></script>
+<script defer src="{{ url_for('static',filename='findings_map.js') }}"></script>

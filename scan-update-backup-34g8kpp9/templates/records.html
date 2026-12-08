@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "shared.html" import badge,pager %}
+{% block title %}Plan a visit{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='visit_planner.css') }}">
+{% set station_code = request.args.get("station","")|upper %}
+{% set searched = station_code or q or marker or repeat or filters.line or filters.track or filters.kind or filters.priority %}
+<div class="visit-planner">
+  <header class="vp-header"><h1>Plan a visit</h1><p>Find a record by station group, then compare nearby findings along the same track.</p></header>
+  <form class="panel pad vp-lookup" method="get" action="{{ url_for('records', _anchor='locations') }}">
+    <label for="station-group">Punjab station group</label>
+    <p class="hint">Station names organise the demo. Each finding’s position comes from its recorded line, track and kilometre marker.</p>
+    <div class="vp-inline"><select id="station-group" name="station">
+      <option value="">All station groups</option>
+      {% for code,s in punjab_stations.items() %}<option value="{{ code }}" {{ 'selected' if station_code==code }}>{{ s.name }} ({{ code }})</option>{% endfor %}
+    </select><button class="outline">Show findings</button></div>
+  </form>
+  <div class="vp-start">
+    <section class="vp-feature">
+      <span class="vp-symbol">{{ icon('map',24) }}</span>
+      <h2>Need a place to start?</h2>
+      <p>Preview a location with an unassigned finding. You’ll see the track, the nearby work and the suggested engineer before you assign anyone.</p>
+      <a class="primary" href="{{ url_for('available_example',station=station_code or none) }}">Preview an available location</a>
+    </section>
+    <section class="panel pad vp-lookup">
+      <h2>Know the record number?</h2>
+      <p>Look up the finding on your inspection sheet.</p>
+      <form action="{{ url_for('records', _anchor='locations') }}">
+        {% if station_code %}<input type="hidden" name="station" value="{{ station_code }}">{% endif %}
+        <label for="vp-record">Record number</label>
+        <div class="vp-inline"><input id="vp-record" name="q" type="text" inputmode="numeric" pattern="[0-9]+" required placeholder="e.g. 4" value="{{ q }}"><button class="outline">Find record</button></div>
+      </form>
+    </section>
+  </div>
+  <details class="panel pad vp-search" {% if marker or filters.line or filters.track or filters.kind or filters.priority or repeat %}open{% endif %}>
+    <summary>Search by section, track or kilometre marker</summary>
+    <form action="{{ url_for('records', _anchor='locations') }}">
+      {% if station_code %}<input type="hidden" name="station" value="{{ station_code }}">{% endif %}
+      <div class="location-fields">
+        <label>Demo section<select name="line"><option value="">All sections</option>{% for l in lines %}<option value="{{ l.line }}" {{ 'selected' if filters.line==l.line|string }}>{{ l.line|section }} · Line {{ l.line }}</option>{% endfor %}</select></label>
+        <label>Track<select name="track"><option value="">All tracks</option>{% for t in tracks %}<option value="{{ t.track }}" {{ 'selected' if filters.track==t.track|string }}>Track {{ t.track }}</option>{% endfor %}</select></label>
+        <label>Within 500 m of km<input type="number" name="marker" min="0" step="any" placeholder="e.g. 377.221" value="{{ marker }}"></label>
+      </div>
+      <details class="advanced-filters" {% if repeat or filters.kind or filters.priority %}open{% endif %}>
+        <summary>Finding type and priority</summary><div class="location-fields">
+          <label>Finding type<select name="kind"><option value="">All types</option>{% for k,v in kinds.items() %}<option value="{{ k }}" {{ 'selected' if filters.kind==k }}>{{ v }}</option>{% endfor %}</select></label>
+          <label>Priority<select name="priority"><option value="">All priorities</option>{% for k in ['RED','YEL'] %}<option value="{{ k }}" {{ 'selected' if filters.priority==k }}>{{ k|display_priority }}</option>{% endfor %}</select></label>
+          <label class="repeat-toggle"><input type="checkbox" value="1" name="repeat" {{ 'checked' if repeat }}> Unassigned with an earlier match</label>
+        </div>
+      </details>
+      <button class="primary">Search locations</button>
+    </form>
+  </details>
+  <section id="locations" aria-labelledby="result-title">
+    <div class="vp-resulthead"><h2 id="result-title">{{ total|number }} matching record{{ '' if total==1 else 's' }}{% if station_code %} · {{ punjab_stations[station_code].name }}{% endif %}</h2>
+      {% if searched %}<a href="{{ url_for('records') }}">Clear search</a>{% else %}<a href="{{ url_for('records', priority='RED', repeat=1, _anchor='locations') }}">Unassigned red findings with an earlier match</a>{% endif %}
+    </div>
+    {% if items %}
+      <ul class="vp-results">{% for r in items %}<li>
+        <div><strong><a href="{{ url_for('plan',key=r.id,_anchor='track-location') }}">{{ demo_station(r.line,r.mile).name|default('Ungrouped') }}</a></strong><span>Line {{ r.line }} · Track {{ r.track }} · km {{ r.mile|km }}</span></div>
+        <div><strong>{{ kinds[r.kind] }}</strong><span>Record {{ r.id }}</span></div>
+        <div>{{ badge(r.priority) }}{% if r.visit %}<a href="{{ url_for('visit',key=r.visit) }}">Assigned · Visit {{ r.visit }}</a>{% else %}<span>Unassigned</span>{% endif %}</div>
+        <a class="outline row-action" href="{{ url_for('plan',key=r.id,_anchor='track-location') }}" aria-label="View track position for finding {{ r.id }}">View track position</a>
+      </li>{% endfor %}</ul>
+    {% else %}<p class="emptyline">No matching locations. Try another marker or record number, or clear the search.</p>{% endif %}
+    {{ pager('records',page,pages,dict(q=q,station=station_code or none,marker=marker,repeat=1 if repeat else 0,**filters)) }}
+  </section>
+</div>
+{% endblock %}

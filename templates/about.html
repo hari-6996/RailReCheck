@@ -37,7 +37,18 @@
       <div class="overline">Track photographs</div>
       <h2>Annotated track photos</h2>
       <p>The original archive includes ten numbered groups. The supplied files do not identify their names. Boxes mark possible areas to inspect and may miss real findings.</p>
+      {% if f.refinement_model and displayed and displayed.before %}
+      <p>On {{ displayed.images }} test photos, the updated detector matched {{ displayed.matched_boxes }} of {{ displayed.labeled_boxes|number }} archive markings. The previous detector matched {{ displayed.before.matched_boxes }}. A match requires the same group and at least 50% box overlap (IoU).</p>
+      <div class="tablewrap"><table><thead><tr><th>Displayed boxes</th><th>Previous</th><th>Updated</th></tr></thead><tbody>
+        {% for field,label in [('precision','Precision'),('recall','Recall'),('f1','F1')] %}
+        <tr><th>{{ label }}</th><td>{{ '%.1f'|format(displayed.before[field]*100) }}%</td><td>{{ '%.1f'|format(displayed[field]*100) }}%</td></tr>{% endfor %}
+        <tr><th>Unmatched highlights</th><td>{{ (displayed.before.displayed_boxes-displayed.before.matched_boxes)|number }}</td><td>{{ (displayed.displayed_boxes-displayed.matched_boxes)|number }}</td></tr>
+      </tbody></table></div>
+      <p><a href="{{ url_for('static', filename='photo_detector_comparison.jpg') }}">See two test photos before and after the update</a></p>
+      <p class="hint">The second stage learned from 2,227 training photos. The test photos share source groups with training photos. Group 0 had no validation or test annotations.</p>
+      {% else %}
       <p>The detector trained on 6,681 photos. On 300 held-out photos, recall was {{ '%.1f'|format(f.recall*100) }}% and mAP50 was {{ '%.1f'|format(f.map50*100) }}%. {% if displayed %}At the app’s display threshold, {{ displayed.matched_boxes|number }} of {{ displayed.displayed_boxes|number }} displayed boxes matched a source marking. There were {{ displayed.labeled_boxes|number }} source markings in total. {% endif %}Group 0 has no labeled examples in validation or test. Related video frames can appear across the supplied splits.</p>
+      {% endif %}
       <p class="hint">The photographs come from Ravikant Mordia and Arvind Kumar Verma’s <em>Multi-class defects in railway tracks</em>, version 2.</p>
     </section>
   </div>

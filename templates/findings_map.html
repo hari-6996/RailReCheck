@@ -1,0 +1,22 @@
+<link rel="stylesheet" href="{{ url_for('static',filename='punjab/leaflet/leaflet.css') }}">
+<aside class="station-view station-rail" id="station-view" data-basemap="{{ url_for('static',filename='punjab/basemap.geojson') }}" aria-label="Station selection">
+  <div class="rail-heading"><span class="rail-icon">{{ icon('rail',22) }}</span><div><h2>Punjab stations</h2><p>Choose a station area</p></div></div>
+  <form class="rail-mobile" action="{{ url_for('records',_anchor='locations') }}">
+    {% for k,v in params.items() if k!='station' and v %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <label for="station-pick">Station area</label><div><select id="station-pick" name="station"><option value="">All stations</option>{% for code,s in punjab_stations.items() %}<option value="{{ code }}" {{ 'selected' if code==station_code }}>{{ s.name }}</option>{% endfor %}</select><button class="outline">Show</button></div>
+  </form>
+  <nav class="rail-list" aria-label="Station directory">
+    <a href="{{ board_url(station=none) }}" {{ 'aria-current=page' if not station_code }}>All stations {{ icon('layers',14) }}</a>
+    {% for code,s in punjab_stations.items() %}<a href="{{ board_url(station=code) }}" {{ 'aria-current=page' if station_code==code }}>{{ s.name }} <small>{{ code }}</small></a>{% endfor %}
+  </nav>
+  <details class="rail-map" open><summary>Station map</summary>
+    <div class="station-canvas" aria-label="Map of eight Punjab stations"></div>
+    <p>Markers show stations. Archive findings are grouped here for the demo.</p>
+    <small>Outline · Natural Earth / Stations · DataMeet</small>
+  </details>
+  <script type="application/json" data-stations>[
+    {% for code,s in punjab_stations.items() %}{{ [code,s.name,s.lat,s.lng,url_for('records',_anchor='locations',**dict(params,station=code)),station_code==code]|tojson }}{{ ',' if not loop.last }}{% endfor %}
+  ]</script>
+</aside>
+<script defer src="{{ url_for('static',filename='punjab/leaflet/leaflet.js') }}"></script>
+<script defer src="{{ url_for('static',filename='findings_map.js') }}"></script>

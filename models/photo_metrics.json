@@ -146,5 +146,7 @@
       "recall": 0.03171247357293869,
       "f1": 0.061182868796736914
     }
-  ]
+  ],
+  "refinement_model": "photo_refiner.joblib",
+  "refinement_report": "photo_refinement_report.json"
 }

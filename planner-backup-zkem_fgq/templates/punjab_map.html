@@ -1,0 +1,38 @@
+{% set detail = r is defined %}
+{% set locked = detail and not available %}
+<link rel="stylesheet" href="{{ url_for('static',filename='punjab/leaflet/leaflet.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='punjab/planner.css') }}">
+<section class="pb-panel panel" data-punjab-map data-mode="{{ 'saved' if locked else ('assign' if detail else 'browse') }}"
+  data-base="{{ url_for('static',filename='punjab/basemap.geojson') }}"
+  data-saved="{{ selected_task.landmark if locked and selected_task and selected_task.landmark else '' }}"
+  aria-labelledby="pb-title" id="punjab-map">
+  <div class="pb-map-wrap">
+    <div class="pb-map" data-canvas aria-label="Interactive map of Punjab railway meeting stations"></div>
+    <button type="button" class="pb-reset" data-reset hidden>Show all stations</button>
+  </div>
+  <div class="pb-controls">
+    <span class="pb-kicker">Punjab, India</span>
+    <h2 id="pb-title">{{ 'Meeting station map' if locked else 'Choose a meeting station' }}</h2>
+    <p>{{ 'Explore the stations or check the saved meeting point below.' if locked else 'Tap a station pin or choose a name below to set where the team will meet.' }}</p>
+    <label for="pb-station">Railway station</label>
+    <select id="pb-station" data-select autocomplete="off">
+      <option value="">Choose a station</option>
+          <option value="ABS" data-lat="30.13938" data-lng="74.19569">Abohar (ABS)</option>
+          <option value="ASR" data-lat="31.63151" data-lng="74.85802">Amritsar Junction (ASR)</option>
+          <option value="BTI" data-lat="30.20949" data-lng="74.93208">Bathinda Junction (BTI)</option>
+          <option value="FZR" data-lat="30.94249" data-lng="74.61844">Firozpur Cantonment (FZR)</option>
+          <option value="JUC" data-lat="31.33167" data-lng="75.5915">Jalandhar City (JUC)</option>
+          <option value="LDH" data-lat="30.91237" data-lng="75.84787">Ludhiana Junction (LDH)</option>
+          <option value="PTK" data-lat="32.2718" data-lng="75.64443">Pathankot (PTK)</option>
+          <option value="PTA" data-lat="30.34425" data-lng="76.4041">Patiala (PTA)</option>
+    </select>
+    <p class="pb-selection" role="status" data-selection></p>
+    <a data-view hidden target="_blank" rel="noopener noreferrer">View station in OpenStreetMap</a>
+    {% if not detail %}<a href="#locations" class="primary pb-next">Choose an inspection record</a>{% elif not locked %}<a href="#assign" class="primary pb-next">Review assignment</a>{% endif %}
+    <p class="pb-note">Pins mark meeting stations. Inspection records have track distances but no GPS coordinates.</p>
+    <small>Map data: <a href="https://www.naturalearthdata.com/">Natural Earth</a> · <a href="https://github.com/datameet/railways">DataMeet stations</a></small>
+    <noscript>To save a station, enter its name in the meeting point field when assigning the visit.</noscript>
+  </div>
+</section>
+<script defer src="{{ url_for('static',filename='punjab/leaflet/leaflet.js') }}"></script>
+<script defer src="{{ url_for('static',filename='punjab/planner.js') }}"></script>

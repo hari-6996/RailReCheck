@@ -1,7 +1,7 @@
 {% macro address(r) %}
   <div class="track-address">
-    <div><small>Demo section</small><strong>{{ r.line|section }}</strong></div><span aria-hidden="true">›</span>
-    <div><small>Line</small><strong>{{ r.line }}</strong></div><span aria-hidden="true">›</span>
+    <div><small>{{ "Station area" if is_photo_section(r.line) else "Demo section" }}</small><strong>{{ r.line|section }}</strong></div><span aria-hidden="true">›</span>
+    {% if not is_photo_section(r.line) %}<div><small>Line</small><strong>{{ r.line }}</strong></div><span aria-hidden="true">›</span>{% endif %}
     <div><small>Track</small><strong>{{ r.track }}</strong></div><span aria-hidden="true">›</span>
     <div><small>Start marker</small><strong>km {{ r.mile|km }}</strong></div>
   </div>

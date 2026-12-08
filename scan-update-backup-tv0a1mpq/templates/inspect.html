@@ -1,0 +1,270 @@
+{% extends "base.html" %}
+{% from "inspection_assessment.html" import assessment, next_step %}
+{% from "photo_review.html" import comparison_card, archive_action, report_card %}
+{% from "railhead_result.html" import surface_result %}
+{% block content %}
+  <div class="pagehead">
+    <div>
+      <div class="kicker">
+        <i>
+        </i>Inspection workspace
+      </div>
+      <h1 id="automatic-scan">Inspection desk</h1>
+      <p>Assess visible damage in a photo or check review priority from track measurements.</p>
+    </div>
+    <a class="outline" href="{{ url_for('records') }}">{{ icon("map") }} Plan a visit {{ icon('arrow', 16) }}</a>
+  </div>
+  <div class="switch method-switch" aria-label="Inspection method">
+    <a class="{{'on' if mode!='measurement'}}"
+       href="{{ url_for('inspect') }}">{{ icon("photo") }}Photo review</a>
+    <a class="{{'on' if mode=='measurement'}}"
+       href="{{ url_for('inspect',mode='measurement') }}">{{ icon("ruler") }}Track measurements</a>
+  </div>
+  {% if mode!="measurement" %}
+    <section class="desk{{ ' with-result' if result }}">
+      <div class="viewer" id="checked-photo">
+        <div class="viewerhead">
+          <span>{{ icon('scan', 17) }} Photo preview</span>
+          <span class="viewerbadge">{{'Scan complete' if result else 'Ready to check'}}</span>
+        </div>
+        <div class="stage">
+          <div class="frame">
+            <img id="preview"
+                 src="{{ url_for('photo_file',key=sample) if sample else url_for('check_image',key=check.id) }}"
+                 alt="Track inspection photo">
+            {% if result %}
+              <div class="boxes" id="boxes">
+                {% if result.alignment.state == "flagged" %}
+                  {% set spot = result.alignment.region %}
+                  <a class="alignment-marker" href="#alignment-result" aria-label="Suspected rail break or shift"
+                     style="left:{{100*spot.x}}%;top:{{100*spot.y}}%;width:{{100*spot.w}}%;height:{{100*spot.h}}%"><span>Rail alignment</span></a>
+                {% endif %}
+                {% for b in result.boxes %}
+                  <a class="box area-box {{ 'is-selected' if area==loop.index }}" aria-label="Inspect area {{ loop.index }}" href="{{ url_for('inspect',check=check.id,area=loop.index,_anchor='area-review') }}"
+                       style="left:{{ 100*b.x }}%;
+                              top:{{ 100*b.y }}%;
+                              width:{{ 100*b.w }}%;
+                              height:{{ 100*b.h }}%">
+                    <b>{{ loop.index }}</b>
+                  </a>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        </div>
+        <div class="viewercap">
+          <span>{{ icon('photo', 15) }}<span id="preview-name">{{ result.title if result else 'Archive photo ' ~ sample }}</span>
+          </span>
+          {% if result and (result.boxes or result.alignment.state=='flagged') %}
+            <label>
+              <input type="checkbox" id="show-boxes" checked>
+              Show boxes
+            </label>
+          {% else %}
+            <span id="preview-source">Track photograph</span>
+          {% endif %}
+        </div>
+      </div>
+      <div class="panel controls">
+        {% if result %}
+          <div class="overline">PHOTO RESULT · CHECK {{ check.id }}</div>
+          {% set flag, finding_type, flag_reason = review_flag(result, reading) %}
+          {% include 'scan_result_summary.html' %}
+          {% include 'save_scan_finding.html' %}
+          <details class="support" id="scan-details" {{ 'open' if area }}><summary>Detailed checks and photo review</summary>
+          {% set surface = result.surface %}
+          {% if result.alignment.state == 'flagged' %}
+            {% include 'alignment_result.html' %}
+            {% if surface.state == 'graded' %}
+              {% include 'surface_grade.html' %}
+            {% else %}
+              <details class="support"><summary>Surface grade unavailable</summary><p>{{surface.reason}}</p></details>
+            {% endif %}
+          {% else %}
+            {% include 'surface_grade.html' %}
+            {% include 'alignment_result.html' %}
+          {% endif %}
+
+          {% if photo_report and photo_report.grade!='Withdrawn' %}{{ report_card(photo_report,check,token) }}{% endif %}
+          {% if reading %}{{ assessment(reading) }}{% endif %}
+          {% if estimate.state=='estimate' %}
+            <details class="support"><summary>Additional squat pattern check</summary>{{ surface_result(estimate) }}</details>
+          {% endif %}
+          {% include 'area_review.html' %}
+          {% if reading %}<a class="assessment-source" href="{{ url_for('inspect',check=reading.id) }}">Based on measurement check {{ reading.id }}</a>{% endif %}
+          {% if linked %}<p class="record-context"><strong>Record {{ linked.record }}</strong> · {{ kinds[linked.kind] }} · {{ linked.priority|display_priority }} priority on the original inspection record.</p>{% endif %}
+          {% if result.alignment.state != 'flagged' or result.boxes or comparison %}
+          <details class="support"><summary>{{ 'Other photo markings' if result.alignment.state == 'flagged' else 'Where to look in the photo' }}</summary>
+            <p>{{ ('1 area to review' if result.boxes|length==1 else (result.boxes|length) ~ ' areas to review') if result.boxes else 'No areas highlighted' }}.</p>
+            {{ comparison_card(result.boxes, comparison) }}
+            <h3>What to do next</h3>
+            {% if comparison %}<p>{{archive_action(comparison)}}</p>
+              <a class="ref-link" href="{{url_for('markings',key=sample,check=check.id)}}">Compare with source markings</a>
+            {% else %}<p>Review the original photo with the field inspector.</p>{% endif %}
+          </details>
+          {% endif %}
+          {% if reading %}<p>{{next_step(reading)}}</p>{% endif %}
+          {% if sample %}<a class="ref-link" href="{{url_for('inspect',mode='measurement',example='1')}}">Try a separate measurement example</a>
+          {% else %}<a class="outline wide" href="{{url_for('inspect',mode='measurement',photo=check.id)}}">{{'Update readings for this spot' if reading else 'Add readings for this spot'}}</a>{% endif %}
+          {% if linked %}<a class="ref-link" href="{{url_for('visit',key=linked.visit,_anchor='field-' ~ linked.record)}}">Return to visit {{linked.visit}} · Record {{linked.record}}</a>{% endif %}
+          {% if not photo_report or photo_report.grade=='Withdrawn' %}{{ report_card(photo_report,check,token) }}{% endif %}
+
+          </details>
+          <a class="outline" href="{{ url_for('inspect') }}">{{ icon('scan', 17) }} Scan another photo</a>
+        {% else %}
+          <div class="overline">Photo review</div>
+          <h2>Scan a track photo</h2>
+          <p class="muted">Use your camera, choose a photo, or try an archive sample. The scan shows the size of marked areas and suggests a review flag.</p>
+          <form method="post"
+                enctype="multipart/form-data"
+                action="{{ url_for('check_photo') }}"
+                data-busy="Checking photo…">
+            <input type="hidden" name="token" value="{{ token }}">
+            <input type="hidden" name="sample" value="{{ sample }}" id="sample-id">
+            <details class="support archive-preview" open>
+              <summary>Archive preview</summary>
+              <p class="hint">Choose a photo, then select Scan photo. Groups show the outcome of a previous scan.</p>
+              {% for label, ids in archive_examples %}
+              <fieldset class="archive-example-row">
+                <legend>{{ label }} · {{ ids|length }}</legend>
+                <div class="samples">
+                  {% for k in ids %}
+                    <button class="sample {{ 'selected' if k==sample }}" type="button"
+                            aria-label="Choose archive photo {{ k }}" aria-pressed="{{ 'true' if k==sample else 'false' }}"
+                            data-key="{{ k }}" data-image="{{ url_for('photo_file',key=k) }}">
+                      <img src="{{ url_for('photo_file',key=k,small=1) }}" alt="">
+                      <span>#{{ k }}</span>
+                    </button>
+                  {% endfor %}
+                </div>
+              </fieldset>
+              {% endfor %}
+              <a href="{{ url_for('photos') }}">Browse all archive photos {{ icon('chev', 13) }}</a>
+            </details>
+            <label class="drop" id="drop">
+              <span class="dropicon">{{ icon('upload', 19) }}</span>
+              <span>
+                <strong>Choose a photo</strong>
+                <small>JPG, PNG or WebP · up to 9 MB</small>
+              </span>
+              <input type="file"
+                     name="image"
+                     id="image-input"
+                     accept="image/jpeg,image/png,image/webp">
+            </label>
+            <button type="button" class="outline wide" data-camera-open>Use camera</button>
+            <dialog data-camera-dialog aria-label="Camera scan">
+              <h2>Take a track photo</h2><video autoplay playsinline muted data-camera-video></video>
+              <p role="status" data-camera-status></p>
+              <div class="buttonrow"><button class="primary" type="button" data-camera-take disabled>Use this photo</button>
+              <button class="outline" type="button" data-camera-close>Close camera</button></div>
+            </dialog>
+            <div class="inputerror" role="alert" id="file-error"></div>
+            <button class="primary wide" type="submit">{{ icon("scan") }} Scan photo {{ icon("arrow") }}</button>
+          </form>
+
+        {% endif %}
+      </div>
+    </section>
+  {% else %}
+    {% set values = result or reading or example %}
+    <section class="measurement{{ ' with-result' if result }}">
+      <div class="panel controls">
+        <div class="overline">Measurement check</div>
+        <h2>{{ 'Readings for this field photo' if source_field else 'Enter track measurements' }}</h2>
+        {% if source_field %}<a class="source-photo" href="{{ url_for('inspect',check=source_field.id) }}">
+          <img src="{{ url_for('check_image',key=source_field.id) }}" alt="">View field photo · Check {{ source_field.id }}
+        </a>{% endif %}
+        <p class="muted">Use the defect type, track class and readings from the inspection.</p>
+        {% if example %}<p class="field-example">Example readings from record {{ example.id }}. Select <strong>Check priority</strong> to see the assessment.</p>{% endif %}
+        <form method="post"
+              action="{{ url_for('check_measurement') }}"
+              data-busy="Checking measurements…">
+          <input type="hidden" name="token" value="{{ token }}">
+          {% if source_field %}<input type="hidden" name="photo" value="{{ source_field.id }}">{% endif %}
+          <div class="fieldgrid">
+            <label>
+              Type of finding<select name="kind" required>
+              <option value="" disabled {{ 'selected' if not values }}>Choose a finding</option>
+              {% for k,v in measurement_kinds.items() %}
+                <option value="{{ k }}" {{'selected' if values and values.kind==k}}>{{ v }} · {{ {'XLEVEL':'difference between rail heights','SURFACE':'uneven height along a rail','DIP':'rise or dip along the track'}[k] }}</option>
+              {% endfor %}
+              </select>
+            </label>
+            <label>
+              Track class<select name="track_class">
+              {% for n in [5,4,3,2] %}
+                <option {{'selected' if values and values.track_class==n}}>{{ n }}</option>
+              {% endfor %}
+              </select>
+            </label>
+            <label>
+              Amplitude<input name="amplitude"
+                              required
+                              type="number"
+                              step="any"
+                              value="{{ values.amplitude if values else '' }}"
+                              placeholder="e.g. 0.90">
+            </label>
+            <label>
+              Defect length (ft)<input name="feet"
+                                       required
+                                       type="number"
+                                       step="any"
+                                       min="0.000001"
+                                       value="{{ values.feet if values else '' }}"
+                                       placeholder="e.g. 3">
+            </label>
+          </div>
+          <p class="hint">Keep the recorded sign and the inspection instrument’s units for amplitude.</p>
+          {% if source_field %}<label class="confirm-spot"><input type="checkbox" required name="same_spot" value="yes">These readings came from the location in this photo.</label>{% endif %}
+          <div class="buttonrow">
+            <button class="primary" type="submit">Check priority {{ icon("arrow") }}</button>
+            {% if not source_field %}<button class="quiet" id="example" type="button">Use example</button>{% endif %}
+          </div>
+        </form>
+      </div>
+      <div class="panel inspection-output">
+        <div class="overline">Measurement assessment</div>
+        {% if result %}
+          <h2>{{ kinds[result.kind] }} reading</h2>
+          <p class="muted">Track class {{ result.track_class }} · Amplitude {{ result.amplitude }} · Length {{ result.feet }} ft</p>
+          {{ assessment(result) }}
+          <div class="next-step"><h3>What to do next</h3><p>{{ next_step(result) }}</p>
+            {% if source_field %}<a class="primary wide" href="{{ url_for('inspect',check=source_field.id) }}">View photo with assessment</a>
+            {% elif not result.outside %}<a class="outline" href="{{ url_for('records') }}">Find the visit location</a>{% endif %}
+          </div>
+          <p class="hint">Saved as check {{ check.id }}.</p>
+        {% else %}
+          <span class="outputicon">{{ icon('ruler',28) }}</span><h2>How serious is the finding?</h2>
+          <p>Enter the readings to see a review priority and a suggested next step.</p>
+          <dl class="priority-key"><div><dt>Red</dt><dd>Higher priority for engineer review</dd></div><div><dt>Yellow</dt><dd>Follow-up recommended</dd></div></dl>
+        {% endif %}
+      </div>
+    </section>
+  {% endif %}
+  <link rel="stylesheet" href="{{ url_for('static',filename='scan_workflow.css') }}">
+  <script defer src="{{ url_for('static',filename='scan_workflow.js') }}"></script>
+  <details class="support"><summary>Recent checks</summary>
+  <div class="sectiontitle">
+    <h2>{{ icon('clock', 21) }} Recent checks</h2>
+    <span>Saved on this computer</span>
+  </div>
+  {% if recent %}
+    <div class="listcard">
+      {% for c in recent %}
+        <a class="listrow" href="{{ url_for('inspect',check=c.id) }}">
+          <span class="mini">{{ icon('photo' if c.kind=='photo' else 'ruler') }}</span>
+          <div>
+            <strong>{{ c.info.title if c.kind=='photo' else kinds[c.info.kind] ~ ' measurement' }}</strong>
+            <small>Check {{ c.id }} · {{ c.created|local_time }}</small>
+          </div>
+          <span class="rowend">{% if c.kind=='photo' and c.info.alignment and c.info.alignment.state=='flagged' %}Possible rail break or shift{% elif c.kind=='photo' and c.info.surface and c.info.surface.state=='graded' %}Surface grade {{c.info.surface.grade}}/7{% elif c.kind=='photo' and c.info.surface %}Another view needed{% elif c.kind=='photo' %}{{ (c.info.boxes|length) ~ (' area' if c.info.boxes|length==1 else ' areas') ~ ' to review' if c.info.boxes else 'No areas highlighted' }}{% elif c.info.outside %}Priority uncertain{% else %}{{ 'Higher review priority' if c.info.priority=='RED' else 'Follow-up recommended' }}{% endif %}{{ icon('chev', 15) }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="emptyline">{{ icon("clock") }} Your first completed check will appear here.</div>
+  {% endif %}
+</details>
+{% endblock %}

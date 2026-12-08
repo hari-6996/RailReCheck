@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "shared.html" import badge %}
+{% block title %}Inspection overview{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static',filename='overview.css') }}">
+{% set queues = [('repeat','Repeat findings','pin'), ('followup','Follow-ups','clock'), ('photo','Photo findings','photo')] %}
+<div class="ov">
+  <header class="ov-hero">
+    <div class="ov-intro">
+      <h1>Inspection overview</h1>
+      <p>{% if counts.followup %}Engineers requested another look at <strong>{{ counts.followup|number }} finding{{ '' if counts.followup==1 else 's' }}</strong>. Open a follow-up to read the inspection note.{% elif counts.photo %}<strong>{{ counts.photo|number }} photo finding{{ '' if counts.photo==1 else 's' }}</strong> {{ 'is' if counts.photo==1 else 'are' }} ready for visit planning.{% else %}Review recurring track findings, plan the next site visit, or start a new inspection.{% endif %}</p>
+      <div class="ov-actions"><a class="ov-main" href="{{ url_for('inspect') }}">{{ icon('scan',17) }} Scan a photo</a><a href="{{ url_for('records') }}">{{ icon('map',17) }} Plan a visit</a><a href="{{ url_for('inspect',mode='measurement') }}">{{ icon('ruler',17) }} Check measurements</a></div>
+    </div>
+    <figure><img src="{{ url_for('photo_file',key=hero_photo) }}" alt="Rail surface from the inspection archive"><figcaption>{{ icon('photo',14) }} Archive photo #{{ hero_photo }}</figcaption></figure>
+  </header>
+  <div class="ov-columns">
+    <section class="ov-panel ov-queue" id="work-queue" aria-labelledby="ov-queue-title">
+      <div class="ov-head"><h2 id="ov-queue-title">Findings to review</h2></div>
+      <nav class="ov-tabs" aria-label="Choose findings to review">
+        {% for key,label,symbol in queues %}
+        <a href="{{ url_for('dashboard',queue=key,_anchor='work-queue') }}" {% if queue==key %}aria-current="page"{% endif %}>
+          <span>{{ icon(symbol,16) }} {{ label }}</span><strong>{{ counts[key]|number }}</strong></a>{% endfor %}
+      </nav>
+      <div class="ov-description">{% if queue=='repeat' %}Unassigned red findings with an earlier match of the same type within 25 m. Archive records use demo station groups.
+        {% elif queue=='followup' %}Findings an engineer marked for another check. Red flags appear first.
+        {% else %}Findings saved from photo scans that still need a visit. Red flags appear first.{% endif %}</div>
+      {% if findings %}<ul class="ov-list">
+        {% for r in findings %}
+          {% set station = demo_station(r.line,r.mile) %}
+          <li><a class="ov-record" href="{{ url_for('visit',key=r.visit,_anchor='finding-' ~ r.id) if queue=='followup' else url_for('plan',key=r.id) }}">
+            {% if queue=='photo' %}<img class="ov-thumb" loading="lazy" src="{{ url_for('photo_file',key=r.source_photo,small=1) if r.archive_example and r.source_photo else url_for('check_image',key=r.check_id) }}" alt="">
+            {% else %}<span class="ov-symbol">{{ icon('clock' if queue=='followup' else 'pin',18) }}</span>{% endif %}
+            <div class="ov-record-text"><small>#{{ r.id }}{% if queue=='followup' %} · {{ r.inspector }}{% elif queue=='photo' %} · {{ 'Archive example' if r.archive_example else 'Field photo' }}{% endif %}</small>
+              <strong>{{ kinds[r.kind] }}</strong><span>{{ station.name if station else 'Line ' ~ r.line }} · Track {{ r.track }} · km {{ r.mile|km }}</span>
+              {% if queue=='followup' and r.note %}<em>{{ r.note|truncate(115) }}</em>{% endif %}
+            </div>
+            <div class="ov-record-status">{{ badge('RED' if queue=='repeat' else r.priority) }}
+              {% if queue=='repeat' %}<small>{{ r.matches }} earlier {{ 'match' if r.matches==1 else 'matches' }}</small>{% elif queue=='followup' %}<small>Visit {{ r.visit }}</small>{% endif %}</div>
+            {{ icon('chev',15) }}
+          </a></li>
+        {% endfor %}
+      </ul>{% else %}<div class="ov-empty">{{ icon('check',20) }}<p>{{ 'No engineer has requested a follow-up.' if queue=='followup' else 'No photo findings are waiting for assignment.' if queue=='photo' else 'No unassigned red repeat findings.' }}</p></div>{% endif %}
+      <div class="ov-foot">
+        {% if counts[queue] %}<span>Showing {{ findings|length }} of {{ counts[queue]|number }}</span>{% endif %}
+        {% if queue=='repeat' %}<a href="{{ url_for('records',priority='RED',repeat=1) }}">Open repeat findings {{ icon('arrow',14) }}</a>
+        {% elif queue=='followup' %}<a href="{{ url_for('visits',status='Follow-up needed') }}">Open follow-up visits {{ icon('arrow',14) }}</a>
+        {% elif counts.photo %}<a href="{{ url_for('records',group='photo',assignment='open') }}">Plan photo visits {{ icon('arrow',14) }}</a>
+        {% else %}<a href="{{ url_for('inspect') }}">Scan a photo {{ icon('arrow',14) }}</a>{% endif %}
+      </div>
+    </section>
+    <aside class="ov-side">
+      <section class="ov-panel"><div class="ov-head"><h2>Open visits</h2><a class="ov-total" href="{{ url_for('visits',status='open') }}" aria-label="View all {{ open_visits }} open visits">{{ open_visits|number }} {{ icon('chev',13) }}</a></div>
+        {% if visits %}<ul class="ov-list">{% for v in visits %}<li><a class="ov-visit" href="{{ url_for('visit',key=v.id) }}">
+          <small>Visit {{ v.id }}</small><strong>{{ v.inspector }}</strong>
+          <progress max="{{ v.total }}" value="{{ v.reviewed }}" aria-label="Reviewed findings for visit {{ v.id }}"></progress>
+          <span>{{ v.reviewed }} of {{ v.total }} reviewed{% if v.followups %} · {{ v.followups }} for follow-up{% endif %}</span>
+        </a></li>{% endfor %}</ul>
+        {% else %}<div class="ov-blank"><span class="ov-symbol">{{ icon('case',21) }}</span><h3>No open visits</h3><p>Assign an engineer to a finding to track the visit here.</p><a href="{{ url_for('records') }}">Choose a finding {{ icon('arrow',14) }}</a></div>{% endif %}
+      </section>
+      <section class="ov-panel"><div class="ov-head"><h2>Latest field updates</h2></div>
+        {% if activity %}<ol class="ov-activity">{% for log in activity %}<li><a href="{{ url_for('visit',key=log.visit,_anchor='finding-' ~ log.record) }}"><strong>{{ log.status }} · #{{ log.record }}</strong><span>{{ log.inspector }} · Visit {{ log.visit }}</span><small>{{ log.created|local_time }}</small></a></li>{% endfor %}</ol>
+        {% else %}<p class="ov-muted">The first saved field review will appear here with the engineer’s name and update time.</p>{% endif %}
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,67 @@
+<section class="panel pad track-report" aria-labelledby="track-report-heading">
+  <h2 id="track-report-heading">Track report</h2>
+  {% if result.surface.state == 'graded' %}
+    <p><strong>Surface grade {{ result.surface.grade }}/7</strong> · {{ result.surface.description }}</p>
+  {% endif %}
+  {% set sizes = box_sizes(result.boxes,estimate.width,estimate.height) %}
+  <h3>Image measurements</h3>
+  <p>Scanned photo · {{estimate.width}} × {{estimate.height}} px</p>
+  {% if sizes %}
+    <p>{{sizes|length}} marked {{'area' if sizes|length==1 else 'areas'}}. Each size is the width and height of the numbered detection box.</p>
+    <div class="box-table"><table><thead><tr><th>Area</th><th>Width × height</th><th>Position</th></tr></thead>
+    <tbody>{% for w,h in sizes %}<tr><th>#{{loop.index}}</th><td>{{w}} × {{h}} px</td><td>{{result.boxes[loop.index0]|area_position}}</td></tr>{% endfor %}</tbody></table></div>
+    <details class="support" data-scale-tool><summary>Estimate box size in millimetres</summary>
+      <p>Use a straight-on photo with a ruler beside the feature on the same flat surface. Enter a known length, then click its two endpoints in the photo below.</p>
+      <label>Reference length (mm)<input type="number" min="0.001" step="any" data-length></label>
+      <div class="scale-photo"><img data-scale-photo src="{{ url_for('photo_file',key=sample) if sample else url_for('check_image',key=check.id) }}" alt="Select the two endpoints of a known reference">
+      <svg aria-hidden="true" viewBox="0 0 1 1" preserveAspectRatio="none"><line stroke="#ffda49" stroke-width="3" vector-effect="non-scaling-stroke" visibility="hidden"/></svg></div>
+      <p class="hint">Alternatively, enter the measured reference length in pixels.</p>
+      <label>Reference length (px)<input type="number" min="0.001" step="any" data-ref-px></label>
+      <p role="status" data-scale-status></p><ul data-converted></ul>
+      <script type="application/json" data-size-values>{{ sizes|tojson }}</script>
+    </details>
+  {% else %}
+    <p>No numbered detection boxes to measure in this photo.</p>
+  {% endif %}
+  {% if result.alignment.state=='flagged' %}<p>The orange outline shows where to inspect. It does not measure the rail gap.</p>{% endif %}
+  <details class="support" id="scan-details" {{ 'open' if area }}><summary>Detailed checks and photo review</summary>
+  {% set surface = result.surface %}
+  {% if result.alignment.state == 'flagged' %}
+    {% include 'alignment_result.html' %}
+    {% if surface.state == 'graded' %}
+      {% include 'surface_grade.html' %}
+    {% else %}
+      <details class="support"><summary>Surface grade unavailable</summary><p>{{surface.reason}}</p></details>
+    {% endif %}
+  {% else %}
+    {% include 'surface_grade.html' %}
+    {% include 'alignment_result.html' %}
+  {% endif %}
+
+  {% if photo_report and photo_report.grade!='Withdrawn' %}{{ report_card(photo_report,check,token) }}{% endif %}
+  {% if reading %}{{ assessment(reading) }}{% endif %}
+  {% if estimate.state=='estimate' %}
+    <details class="support"><summary>Additional squat pattern check</summary>{{ surface_result(estimate) }}</details>
+  {% endif %}
+  {% include 'area_review.html' %}
+  {% if reading %}<a class="assessment-source" href="{{ url_for('inspect',check=reading.id) }}">Based on measurement check {{ reading.id }}</a>{% endif %}
+  {% if linked %}<p class="record-context"><strong>Record {{ linked.record }}</strong> · {{ kinds[linked.kind] }} · {{ linked.priority|display_priority }} priority on the original inspection record.</p>{% endif %}
+  {% if result.alignment.state != 'flagged' or result.boxes or comparison %}
+  <details class="support"><summary>{{ 'Other photo markings' if result.alignment.state == 'flagged' else 'Where to look in the photo' }}</summary>
+    <p>{{ ('1 area to review' if result.boxes|length==1 else (result.boxes|length) ~ ' areas to review') if result.boxes else 'No areas highlighted' }}.</p>
+    {{ comparison_card(result.boxes, comparison) }}
+    <h3>What to do next</h3>
+    {% if comparison %}<p>{{archive_action(comparison)}}</p>
+      <a class="ref-link" href="{{url_for('markings',key=sample,check=check.id)}}">Compare with source markings</a>
+    {% else %}<p>Review the original photo with the field inspector.</p>{% endif %}
+  </details>
+  {% endif %}
+  {% if reading %}<p>{{next_step(reading)}}</p>{% endif %}
+  {% if sample %}<a class="ref-link" href="{{url_for('inspect',mode='measurement',example='1')}}">Try a separate measurement example</a>
+  {% else %}<a class="outline wide" href="{{url_for('inspect',mode='measurement',photo=check.id)}}">{{'Update readings for this spot' if reading else 'Add readings for this spot'}}</a>{% endif %}
+  {% if linked %}<a class="ref-link" href="{{url_for('visit',key=linked.visit,_anchor='field-' ~ linked.record)}}">Return to visit {{linked.visit}} · Record {{linked.record}}</a>{% endif %}
+  {% if not photo_report or photo_report.grade=='Withdrawn' %}{{ report_card(photo_report,check,token) }}{% endif %}
+
+  </details>
+</section>
+<script defer src="{{url_for('static', filename='scan_scale.js')}}"></script>

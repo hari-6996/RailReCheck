@@ -35,7 +35,7 @@ def score_thresholds(model, split, thresholds):
             for number, box in enumerate(boxes, start=1):
                 matched = number in pairs
                 for threshold in thresholds:
-                    if box["score"] >= threshold:
+                    if threshold is None or box["score"] >= threshold:
                         displayed[threshold] += 1
                         found[threshold] += int(matched)
     return [
@@ -55,6 +55,8 @@ def score_thresholds(model, split, thresholds):
 
 
 def calibrate(model):
+    if json.loads((model.parent / "photo_metrics.json").read_text()).get("refinement_model"):
+        raise ValueError("Use train_photo_refiner.py train to fit the per-group display thresholds.")
     # Fix the operating point using only the supplied validation split.
     grid = [0.05, 0.075, 0.10, 0.125, 0.15, 0.175, 0.20, 0.25, 0.30, 0.40, 0.50]
     validation = score_thresholds(model, "valid", grid)
@@ -69,6 +71,17 @@ def calibrate(model):
 
 def score(model):
     info = json.loads((model.parent / "photo_metrics.json").read_text())
+    if info.get("refinement_model"):
+        result = score_thresholds(model, "test", [None])[0]
+        result.pop("confidence_threshold")
+        from src.photo_refinement import load_refiner
+        result["class_thresholds"] = load_refiner(model.parent / info["refinement_model"])["thresholds"]
+        report = model.parent / "photo_refinement_report.json"
+        if report.is_file():
+            audit = json.loads(report.read_text())
+            result["before"] = audit["test"]["before"]
+            result["ranking"] = audit["ranking"]
+        return result
     threshold = info.get("display_threshold", 0.25)
     return score_thresholds(model, "test", [threshold])[0]
 

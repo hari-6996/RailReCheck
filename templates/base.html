@@ -3,10 +3,12 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#152d2b">
+    <meta name="theme-color" content="#142f51">
     <title>{% block title %}Inspection desk{% endblock %} · RailReCheck</title>
     <link rel="stylesheet" href="{{ url_for('static',filename='app.css') }}">
     <script defer src="{{ url_for('static',filename='app.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static',filename='rail_interactions.css') }}">
+    <script defer src="{{ url_for('static',filename='rail_interactions.js') }}"></script>
   </head>
   <body>
     {% macro icon(name,size=18) %}
@@ -23,6 +25,7 @@
         </use>
       </svg>
     {% endmacro %}
+    <a class="skip-content" href="#main-content">Skip to content</a>
     <header class="mast">
       <div class="shell top">
         <a class="brand" href="{{ url_for('dashboard') }}">
@@ -35,12 +38,14 @@
                {% if nav==key %}aria-current="page"{% endif %}>{{ icon(ico,17) }}{{ label }}</a>
           {% endfor %}
         </nav>
+        <a class="record-finder" href="{{ url_for('records') }}" data-open-finder aria-keyshortcuts="/">{{ icon('search',17) }}<span>Find record</span></a>
         <a class="aboutlink {{'active' if nav=='about'}}"
            href="{{ url_for('about') }}">{{ icon('database', 17) }}<span>Project data</span>
         </a>
       </div>
     </header>
-    <main class="shell">
+    {% include "record_finder.html" %}
+    <main class="shell" id="main-content" tabindex="-1">
       {% for message in get_flashed_messages() %}
         <div role="status" class="flash">{{ icon("check") }}{{ message }}</div>
       {% endfor %}

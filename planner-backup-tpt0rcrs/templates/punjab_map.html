@@ -1,0 +1,48 @@
+{% set detail = r is defined %}
+{% set point = demo_point(r) if detail else none %}
+{% set station_code = point.station if point else request.args.get('station','')|upper %}
+<link rel="stylesheet" href="{{ url_for('static',filename='punjab/leaflet/leaflet.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='punjab/planner.css') }}">
+<section class="pb-panel panel" data-punjab-map data-base="{{ url_for('static',filename='punjab/basemap.geojson') }}"
+  data-station="{{ station_code }}" aria-labelledby="pb-title" id="punjab-map">
+  <div class="pb-map-wrap">
+    <div class="pb-map" data-canvas aria-label="Punjab station and demo finding map"></div>
+    <button type="button" class="pb-reset" data-reset hidden>Show all stations</button>
+  </div>
+  <div class="pb-controls">
+    <span class="pb-kicker">Punjab · Demo inspection areas</span>
+    {% if point %}
+      <h2 id="pb-title">{{ point.name }}</h2>
+      <p><strong>Finding {{ r.id }}</strong> · {{ kinds[r.kind] }} · {{ r.priority|display_priority }} priority</p>
+      <p>Track {{ r.track }} · archive km {{ r.mile|km }}</p>
+      <p>Demo pin: {{ '%.5f'|format(point.lat) }}°, {{ '%.5f'|format(point.lng) }}°</p>
+      <button type="button" class="outline" data-focus hidden>Focus on this finding</button>
+      <a class="primary pb-next" href="{{ url_for('records',station=station_code) }}">All findings at {{ punjab_stations[station_code].name }}</a>
+    {% else %}
+      <h2 id="pb-title">Findings by station</h2>
+      <p>Pick a station to see its findings. Open a finding to see its demo pin.</p>
+    {% endif %}
+    <form method="get" action="{{ url_for('records') }}" class="pb-filter">
+      <label for="pb-station">{{ 'Browse another station' if detail else 'Station area' }}</label>
+      <select id="pb-station" name="station" data-select>
+        <option value="">All Punjab stations</option>
+        {% for code,s in punjab_stations.items() %}<option value="{{ code }}" data-lat="{{ s.lat }}" data-lng="{{ s.lng }}" data-url="{{ url_for('records',station=code) }}" {{ 'selected' if code==station_code }}>{{ s.name }} ({{ code }})</option>{% endfor %}
+      </select>
+      <button class="outline" type="submit">Show findings</button>
+    </form>
+    {% if not detail %}<a class="primary pb-next" href="#locations">View {{ total|number }} matching finding{{ '' if total==1 else 's' }}</a>{% endif %}
+    <p class="pb-note">Green circles mark real stations. Diamond pins show simulated inspection locations for this demo.</p>
+    <small>Geography: <a href="https://www.naturalearthdata.com/">Natural Earth</a> · <a href="https://github.com/datameet/railways">DataMeet stations</a></small>
+  </div>
+  {% if point %}
+    <script type="application/json" data-points>{{ [{'id':r.id,'point':point,'priority':r.priority,'kind':kinds[r.kind],'url':url_for('plan',key=r.id)}]|tojson }}</script>
+  {% else %}
+    {% set ns=namespace(points=[]) %}
+    {% if station_code %}{% for item in items %}
+      {% set ns.points=ns.points + [{'id':item.id,'point':demo_point(item),'priority':item.priority,'kind':kinds[item.kind],'url':url_for('plan',key=item.id,_anchor='punjab-map')}] %}
+    {% endfor %}{% endif %}
+    <script type="application/json" data-points>{{ ns.points|tojson }}</script>
+  {% endif %}
+</section>
+<script defer src="{{ url_for('static',filename='punjab/leaflet/leaflet.js') }}"></script>
+<script defer src="{{ url_for('static',filename='punjab/planner.js') }}"></script>

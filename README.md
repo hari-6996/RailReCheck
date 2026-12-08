@@ -4,6 +4,8 @@ RailReCheck helps an inspector answer three questions. Has this type of finding 
 
 This is a local Flask web application for Windows and VS Code. It includes a populated SQLite database, the source photo archive, local model weights for photo detection, surface grading and measurement priority. The interface runs in your browser. The trained models run on your CPU.
 
+For photo inspection from another app or Google Calendar reminders from a saved visit, use the [API setup guide](docs/API_SETUP.md).
+
 ## Start on Windows
 
 1. In File Explorer, right-click the project ZIP and choose **Extract All**. Extract into a new folder alongside your earlier project.

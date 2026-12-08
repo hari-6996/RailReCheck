@@ -52,7 +52,9 @@ The original geometry workbook ZIP is included as `data/geometry_workbooks.zip`.
 
 The photo detector starts from pretrained YOLOv8n. It trains for six epochs at 256 pixels and then fine-tunes for ten epochs at 352 pixels. Each stage uses its best validation checkpoint. The deployable network is exported in ONNX format and runs through OpenCV on the CPU, with letterboxing, per-group suppression and a display threshold selected on the 606 validation images. The threshold maximizes micro-F1 for same-group boxes at IoU 0.50 on a fixed grid from 0.05 to 0.50. For this checkpoint the selected threshold is 0.15. The local app requires neither a model download nor PyTorch. `models/photo_metrics.json` reports the selected checkpoint’s held-out detection benchmarks. `models/display_metrics.json` evaluates the exact boxes shown by the web app at its fixed threshold. For those figures, a match needs the same group and intersection-over-union of at least 0.50, counted one-to-one in descending confidence order.
 
-### Results for the included photo checkpoint
+### Original YOLO checkpoint benchmark
+
+The following table describes the original detector. For the deployed two-stage model, per-group results and reproduction commands, see [Photo detector upgrade](PHOTO_DETECTOR_UPGRADE.md).
 
 | Held-out test measure | Result |
 | --- | ---: |

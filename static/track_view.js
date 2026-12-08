@@ -2,11 +2,11 @@
   "use strict";
 
   function positionText(metres, isOrigin) {
-    if (isOrigin) return "You selected this spot";
-    if (metres === 0) return "At the same milepost";
+    if (isOrigin) return "Starting point";
+    if (metres === 0) return "At the starting marker";
     const distance = Math.abs(metres);
     const label = distance < 0.1 ? "Less than 0.1" : String(Number(distance.toFixed(1)));
-    return label + " m " + (metres < 0 ? "before" : "after") + " the selected spot";
+    return label + " m " + (metres < 0 ? "before" : "after") + " the starting point";
   }
 
   function placePins(map, pins) {
@@ -32,56 +32,6 @@
     if (map.style.height !== height) map.style.height = height;
   }
 
-  function setupAssignment(panel, available, total) {
-    const label = count => count + (count === 1 ? " finding" : " findings");
-    const summary = panel.querySelector("[data-summary]");
-    const assigned = total - available;
-    summary.textContent = available ? label(available) + " available for this visit" : "All findings already have a visit.";
-    if (available && assigned) summary.textContent += " · " + assigned + " already assigned";
-    if (!available) return;
-
-    // Submit through the planner's own button so its engineer selection,
-    // CSRF token, grouping rules and protection against duplicate visits all apply.
-    const choices = [];
-    for (const form of document.forms) {
-      if (form.method.toLowerCase() !== "post") continue;
-      for (const control of form.querySelectorAll('button:not([type]), button[type="submit"], input[type="submit"]')) {
-        const caption = (control.textContent || control.value || "").trim();
-        const action = new URL(control.getAttribute("formaction") || form.action, location.href);
-        if (action.origin !== location.origin || control.disabled) continue;
-        if (!/assign/i.test(action.pathname + " " + caption)) continue;
-        const automatic = /auto|automatically/i.test([caption, action.pathname, control.value].join(" "));
-        choices.push({form, control, automatic});
-      }
-    }
-    const choice = choices.find(item => item.automatic) || choices[0];
-    if (!choice) return;
-    const {form, control, automatic} = choice;
-    const button = panel.querySelector("[data-assign]");
-    function update() {
-      const missing = form.querySelector("input:invalid,select:invalid,textarea:invalid");
-      button.textContent = missing && !automatic ? "Choose an engineer" : "Assign " + label(available);
-    }
-    button.hidden = false;
-    update();
-    form.addEventListener("input", update);
-    form.addEventListener("change", update);
-    button.addEventListener("click", () => {
-      if (!control.formNoValidate && !form.noValidate && !form.checkValidity()) {
-        const field = form.querySelector(":invalid");
-        if (field) {
-          const section = field.closest("details");
-          if (section) section.open = true;
-          field.scrollIntoView({block: "center"});
-          field.focus();
-          form.reportValidity();
-        }
-        return;
-      }
-      control.click();
-    });
-  }
-
   function mount(panel) {
     const map = panel.querySelector(".rr-map");
     const pins = Array.from(map.querySelectorAll(".rr-pin"));
@@ -94,7 +44,7 @@
       }
       const data = pin.dataset;
       panel.querySelector("[data-title]").textContent = "Record " + data.record + " · " + data.defect;
-      panel.querySelector("[data-location]").textContent = positionText(Number(data.metres), pin === origin) + " · Milepost " + data.mile;
+      panel.querySelector("[data-location]").textContent = positionText(Number(data.metres), pin === origin) + " · km " + data.km;
       const priority = {RED: "Red", YEL: "Yellow"}[data.priority] || data.priority;
       panel.querySelector("[data-priority-label]").textContent = priority + " priority";
       panel.querySelector("[data-membership]").textContent = data.visit ? "Already assigned to visit " + data.visit : "Included when you assign this group";
@@ -113,18 +63,39 @@
         pins[target].focus();
       });
     }
-    // A locally updated planner can use a different heading or wrapper.
-    const host = panel.parentElement;
-    const heading = Array.from(host.children).find(child => child !== panel && child.querySelector("h1"));
-    if (heading && (heading.matches("header, .pagehead, .page-head") || !heading.querySelector("form, table, section"))) heading.after(panel);
     panel.hidden = false;
     select(origin);
-    setupAssignment(panel, pins.filter(pin => !pin.dataset.visit).length, pins.length);
     const layout = () => placePins(map, pins);
     layout();
     if ("ResizeObserver" in window) new ResizeObserver(layout).observe(map);
     else window.addEventListener("resize", layout);
     if (document.fonts) document.fonts.ready.then(layout);
+  }
+
+  const meeting = document.querySelector("[data-meeting-station]");
+  const landmark = document.querySelector('input[name="landmark"]');
+  if (meeting && landmark) {
+    meeting.addEventListener("change", () => {
+      landmark.value = meeting.value;
+      if (!meeting.value) landmark.focus();
+    });
+    landmark.addEventListener("input", () => {
+      meeting.value = Array.from(meeting.options).some(o => o.value === landmark.value) ? landmark.value : "";
+    });
+  }
+
+  const copy = document.querySelector("[data-copy-location]");
+  if (copy && navigator.clipboard && navigator.clipboard.writeText) {
+    copy.hidden = false;
+    copy.addEventListener("click", async () => {
+      const status = document.querySelector(".vp-copy-status");
+      try {
+        await navigator.clipboard.writeText(copy.dataset.copyLocation);
+        status.textContent = "Location copied";
+      } catch {
+        status.textContent = copy.dataset.copyLocation;
+      }
+    });
   }
 
   for (const panel of document.querySelectorAll("[data-track-view]")) mount(panel);

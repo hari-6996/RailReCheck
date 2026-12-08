@@ -1,0 +1,63 @@
+{% set detail = r is defined %}
+{% set point = displayed_point(r) if detail else none %}
+{% set station_code = point.station if point else request.args.get('station','')|upper %}
+<link rel="stylesheet" href="{{ url_for('static',filename='punjab/leaflet/leaflet.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='punjab/planner.css') }}">
+<section class="pb-panel panel" data-punjab-map data-base="{{ url_for('static',filename='punjab/basemap.geojson') }}"
+  data-station="{{ station_code }}" aria-labelledby="pb-title" id="punjab-map">
+  <div class="pb-map-wrap">
+    <div class="pb-map" data-canvas aria-label="Punjab railway station and finding map"></div>
+    <button type="button" class="pb-reset" data-reset hidden>Show all stations</button>
+  </div>
+  <div class="pb-controls">
+    <label for="street-layer">Map background</label>
+    <select id="street-layer" data-layer><option value="street">Street map</option><option value="outline">Offline outline</option></select>
+    <small data-map-status role="status"></small>
+    <span class="pb-kicker">Punjab · Inspection map</span>
+    {% if point %}
+      <h2 id="pb-title">{{ point.name }}</h2>
+      <p><strong>Finding {{ r.id }}</strong> · {{ kinds[r.kind] }} · {{ r.priority|display_priority }} priority</p>
+      <p>Track {{ r.track }} · archive km {{ r.mile|km }}</p>
+      <p>{{ 'Field coordinates' if point.field else 'Demo coordinates' }}: {{ '%.5f'|format(point.lat) }}°, {{ '%.5f'|format(point.lng) }}°</p>
+      {% set field = field_location(r.id) %}
+      {% if field %}<p>Location source: {{ field.source }}</p>
+      <a href="https://www.openstreetmap.org/?mlat={{ field.lat }}&amp;mlon={{ field.lng }}#map=18/{{ field.lat }}/{{ field.lng }}" target="_blank" rel="noopener noreferrer">Open field location in OpenStreetMap</a>{% endif %}
+      <details class="field-location-editor"><summary>{{ 'Edit field coordinates' if field else 'Add field coordinates' }}</summary>
+        <form method="post" action="{{ url_for('save_field_location',key=r.id) }}">
+          <input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="version" value="{{ field.version if field else 0 }}">
+          <label>Latitude<input required name="lat" type="number" step="any" min="-90" max="90" value="{{ field.lat if field else '' }}"></label>
+          <label>Longitude<input required name="lng" type="number" step="any" min="-180" max="180" value="{{ field.lng if field else '' }}"></label>
+          <label>Coordinate source<input required name="source" maxlength="140" placeholder="Field log or survey reference" value="{{ field.source if field else '' }}"></label>
+          <button class="primary">Save field coordinates</button>
+        </form>
+      </details>
+      <button type="button" class="outline" data-focus hidden>Focus on this finding</button>
+      <a class="primary pb-next" href="{{ url_for('records',station=station_code) }}">All findings at {{ punjab_stations[station_code].name }}</a>
+    {% else %}
+      <h2 id="pb-title">Findings by station</h2>
+      <p>Pick a station to see its findings. Open a finding to see its location and coordinate source.</p>
+    {% endif %}
+    <form method="get" action="{{ url_for('records') }}" class="pb-filter">
+      <label for="pb-station">{{ 'Browse another station' if detail else 'Station area' }}</label>
+      <select id="pb-station" name="station" data-select>
+        <option value="">All Punjab stations</option>
+        {% for code,s in punjab_stations.items() %}<option value="{{ code }}" data-lat="{{ s.lat }}" data-lng="{{ s.lng }}" data-url="{{ url_for('records',station=code) }}" {{ 'selected' if code==station_code }}>{{ s.name }} ({{ code }})</option>{% endfor %}
+      </select>
+      <button class="outline" type="submit">Show findings</button>
+    </form>
+    {% if not detail %}<a class="primary pb-next" href="#locations">View {{ total|number }} matching finding{{ '' if total==1 else 's' }}</a>{% endif %}
+    <p class="pb-note">Green circles mark stations. Each finding is labeled “Field” for coordinates supplied by an inspector or “Demo” for a simulated location.</p>
+    <small>Geography: <a href="https://www.naturalearthdata.com/">Natural Earth</a> · <a href="https://github.com/datameet/railways">DataMeet stations</a></small>
+  </div>
+  {% if point %}
+    <script type="application/json" data-points>{{ [{'id':r.id,'point':point,'priority':r.priority,'kind':kinds[r.kind],'url':url_for('plan',key=r.id)}]|tojson }}</script>
+  {% else %}
+    {% set ns=namespace(points=[]) %}
+    {% if station_code %}{% for item in items %}
+      {% set ns.points=ns.points + [{'id':item.id,'point':displayed_point(item),'priority':item.priority,'kind':kinds[item.kind],'url':url_for('plan',key=item.id,_anchor='punjab-map')}] %}
+    {% endfor %}{% endif %}
+    <script type="application/json" data-points>{{ ns.points|tojson }}</script>
+  {% endif %}
+</section>
+<script defer src="{{ url_for('static',filename='punjab/leaflet/leaflet.js') }}"></script>
+<script defer src="{{ url_for('static',filename='punjab/planner.js') }}"></script>

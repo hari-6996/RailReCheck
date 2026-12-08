@@ -1,0 +1,9 @@
+{% set unflagged = no_automatic_flag(result, reading) %}
+<section class="scan-summary" aria-label="Scan summary">
+  <div class="flag-summary flag-{{flag|lower or ('unflagged' if unflagged else 'review')}}">
+    <small>Suggested review flag</small>
+    <h2>{{ 'Red · higher priority' if flag=='RED' else 'Yellow · follow-up' if flag=='YEL' else 'No automatic flag' if unflagged else 'Review scan' }}</h2>
+    <p>{{flag_reason}}</p>
+    {% if unflagged and comparison and comparison.missed %}<p><a href="{{url_for('markings',key=sample,check=check.id)}}">View {{ comparison.missed|length }} original archive marking{{ '' if comparison.missed|length==1 else 's' }} missed by the scan</a></p>{% endif %}
+  </div>
+</section>

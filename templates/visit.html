@@ -25,12 +25,12 @@
   {% endif %}
   <div class="taskgrid">
     {% for r in tasks %}
-      <section class="panel pad task">
+      <section class="panel pad task" id="finding-{{ r.id }}">
         <div class="fieldline">
           <a href="{{ url_for('plan',key=r.id) }}">Record {{ r.id }} ↗</a>{{ badge(r.priority) }}
         </div>
         <h2>{{ kinds[r.kind] }}</h2>
-        <p class="muted">{{ r.line|section }} · Line {{ r.line }} · Track {{ r.track }} · km {{ r.mile|km }}</p>
+        <p class="muted">{{ r.line|section }} · {% if not is_photo_section(r.line) %}Line {{ r.line }} · {% endif %}Track {{ r.track }} · km {{ r.mile|km }}</p>
         <form method="post" action="{{ url_for('review',key=v.id,rid=r.id) }}">
           <input type="hidden" name="token" value="{{ token }}">
           <input type="hidden" name="version" value="{{ r.version }}">
@@ -49,8 +49,15 @@
           </label>
           <button class="outline">Save record {{ r.id }}</button>
         </form>
+        {% if r.status == 'Follow-up needed' %}
+          <div class="buttonrow" id="calendar-{{ r.id }}">
+            <a class="outline" href="{{ url_for('calendar.schedule', key=v.id, rid=r.id) }}">Schedule follow-up</a>
+          </div>
+        {% endif %}
         <div class="visit-evidence" id="field-{{ r.id }}">
-          <h3>Record photos</h3>{{ photos(r,evidence.get(r.id,[]),references.get(r.id,[])) }}
+          <h3>Record photos</h3>
+          {% set scan_finding = photo_finding(r.id) %}{% if scan_finding %}{% include 'finding_scan_card.html' %}{% endif %}
+          {% if not scan_finding or evidence.get(r.id) or references.get(r.id) %}{{ photos(r,evidence.get(r.id,[]),references.get(r.id,[])) }}{% endif %}
           <a class="ref-link" href="{{ url_for('photos',record=r.id) }}">Review archive references</a>
           <form method="post"
                 enctype="multipart/form-data"

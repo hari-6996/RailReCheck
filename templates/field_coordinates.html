@@ -1,0 +1,19 @@
+{% set field = field_location(r.id) %}
+<section class="panel pad" id="field-coordinates" aria-label="Field coordinates">
+  {% if field %}
+    <strong>Reported field coordinates</strong>
+    <p>{{ field.lat }}°, {{ field.lng }}° · Source: {{ field.source }}</p>
+    <a href="https://www.openstreetmap.org/?mlat={{ field.lat }}&amp;mlon={{ field.lng }}#map=18/{{ field.lat }}/{{ field.lng }}" target="_blank" rel="noopener noreferrer">View recorded coordinates on map</a>
+  {% else %}
+    <p class="muted">No field coordinates recorded for this finding.</p>
+  {% endif %}
+      <details class="field-location-editor"><summary>{{ 'Edit field coordinates' if field else 'Add field coordinates' }}</summary>
+        <form method="post" action="{{ url_for('save_field_location',key=r.id) }}">
+          <input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="version" value="{{ field.version if field else 0 }}">
+          <label>Latitude<input required name="lat" type="number" step="any" min="-90" max="90" value="{{ field.lat if field else '' }}"></label>
+          <label>Longitude<input required name="lng" type="number" step="any" min="-180" max="180" value="{{ field.lng if field else '' }}"></label>
+          <label>Coordinate source<input required name="source" maxlength="140" placeholder="Field log or survey reference" value="{{ field.source if field else '' }}"></label>
+          <button class="primary">Save field coordinates</button>
+        </form>
+      </details>
+</section>
