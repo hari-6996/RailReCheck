@@ -6,3 +6,4 @@ joblib==1.5.3
 pandas==2.2.3
 Pillow>=11.3,<14
 opencv-python-headless==5.1.0.95
+gunicorn==23.0.0
